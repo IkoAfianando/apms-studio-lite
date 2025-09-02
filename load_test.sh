@@ -27,7 +27,10 @@ while True:
             {\"name\": \"temperature_c\", \"value\": random.uniform(20, 80), \"unit\": \"°C\"}
         ]
     }
-    client.publish(f\"apms/v1/{payload[\"site_id\"]}/{payload[\"edge_id\"]}/machine\", json.dumps(payload), qos=1)
+    site_id = payload[\"site_id\"]
+    edge_id = payload[\"edge_id\"]
+    topic = f\"apms/v1/{site_id}/{edge_id}/machine\"
+    client.publish(topic, json.dumps(payload), qos=1)
     time.sleep(1)
         '" &
 done
