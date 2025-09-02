@@ -53,7 +53,7 @@ def connect_db():
             logger.error(f"Database connection failed: {e}")
             time.sleep(5)
 
-def on_connect(client, userdata, flags, rc, props=None):
+def on_connect(client, userdata, flags, rc, properties=None):
     if rc == 0:
         logger.info(f"MQTT connected, subscribing to: {MQTT_TOPIC}")
         client.subscribe(MQTT_TOPIC, qos=1)
@@ -112,16 +112,31 @@ if __name__ == "__main__":
     signal.signal(signal.SIGTERM, signal_handler)
 
     logger.info("Ingestor starting...")
+    logger.info(f"MQTT_HOST: {MQTT_HOST}, MQTT_PORT: {MQTT_PORT}, MQTT_TOPIC: {MQTT_TOPIC}")
+
     connect_db()
 
-    client = mqtt.Client()
-    client.on_connect = on_connect
-    client.on_message = on_message
+    try:
+        client = mqtt.Client()
+        client.on_connect = on_connect
+        client.on_message = on_message
+        logger.info("MQTT client initialized successfully")
+    except Exception as e:
+        logger.error(f"Failed to initialize MQTT client: {e}")
+        sys.exit(1)
 
     while True:
         try:
+            logger.info(f"Attempting to connect to MQTT broker at {MQTT_HOST}:{MQTT_PORT}")
+            if client.is_connected():
+                client.disconnect()
+                time.sleep(1)
             client.connect(MQTT_HOST, MQTT_PORT, 60)
+            logger.info("MQTT connection successful, starting message loop...")
             client.loop_forever()
+        except KeyboardInterrupt:
+            logger.info("Received keyboard interrupt, shutting down...")
+            break
         except Exception as e:
             logger.error(f"MQTT connection error: {e}, retrying in 5 seconds...")
             time.sleep(5)
