@@ -1,10 +1,9 @@
 {
-  "dashboard": {
-    "id": null,
-    "title": "APMS Studio Lite - Manufacturing Analytics Dashboard",
-    "tags": ["APMS", "Manufacturing", "IoT", "MQTT"],
-    "timezone": "UTC",
-    "panels": [
+  "id": null,
+  "title": "APMS Studio Lite - Manufacturing Analytics Dashboard",
+  "tags": ["APMS", "Manufacturing", "IoT", "MQTT"],
+  "timezone": "UTC",
+  "panels": [
       {
         "id": 1,
         "title": "Cycle Time Trends",
@@ -212,5 +211,4 @@
     "schemaVersion": 38,
     "version": 1,
     "links": []
-  }
 }

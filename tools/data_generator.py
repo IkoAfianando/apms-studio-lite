@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Configurable via environment
-MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
+MQTT_HOST = os.getenv("MQTT_HOST", "emqx")  # Use 'emqx' for Docker network, 'localhost' for local
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 TOPIC_BASE = os.getenv("MQTT_TOPIC", "apms/v1/+/+/+")
 
