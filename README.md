@@ -49,6 +49,24 @@ This simulator replicates the production APMS architecture on your local machine
    cd tools
    python data_generator.py
    ```
+
+   **Quick Data Generation Scripts:**
+   ```bash
+   # Generate 50 messages quickly
+   ./quick_data.sh 50
+
+   # Monitor data in real-time
+   ./monitor.sh
+
+   # Run performance test (1000 messages)
+   ./performance_test.sh
+
+   # Start load test (5 concurrent publishers)
+   ./load_test.sh
+
+   # Generate realistic manufacturing data
+   cd tools && python custom_data_generator.py
+   ```
    This will generate diverse manufacturing metrics across multiple sites and edge devices.
 
 ## Complete Setup & Visualization Guide
@@ -451,6 +469,387 @@ docker run --rm --network apms-studio-lite_default \
 - **Resource Monitoring:** Use `docker stats` to monitor container resource usage
 - **Database Optimization:** Consider adding indexes for frequently queried fields
 - **Batch Processing:** For high-volume data, consider batch inserts
+
+## Performance Testing & Data Generation
+
+### Quick Data Generation Methods
+
+#### Method 1: Ready-to-Use Scripts (Easiest)
+```bash
+# Generate 50 messages quickly
+./quick_data.sh 50
+
+# Monitor data in real-time dashboard
+./monitor.sh
+
+# Run performance test (1000 messages)
+./performance_test.sh
+
+# Start load test (5 concurrent publishers)
+./load_test.sh
+
+# Generate realistic manufacturing data with patterns
+cd tools && python custom_data_generator.py
+```
+
+#### Method 2: Advanced Data Generator (Recommended)
+```bash
+# Generate data for 60 seconds with high volume
+docker run --rm --network apms-studio-lite_default \
+  -v $(pwd)/tools:/tools \
+  -e MQTT_HOST=emqx \
+  python:3.11-slim \
+  bash -c "pip install paho-mqtt python-dotenv && cd /tools && timeout 60 python data_generator.py"
+
+# Check data volume
+docker exec -it ls_postgres psql -U apms -d apms -c "SELECT COUNT(*) as total_metrics FROM metrics_raw;"
+```
+
+#### Method 2: Batch MQTT Messages
+```bash
+# Send multiple messages in a loop
+for i in {1..50}; do
+  docker run --rm --network apms-studio-lite_default \
+    efrecon/mqtt-client pub -h emqx -t apms/v1/plantA/edge01/machine \
+    -m "{\"ts\":\"2025-09-02T15:$(printf %02d $i):00Z\",\"site_id\":\"plantA\",\"edge_id\":\"edge01\",\"source\":\"machine\",\"metrics\":[{\"name\":\"cycle_time_s\",\"value\":$((RANDOM % 200 + 50)),\"unit\":\"s\"}]}"
+  sleep 0.1
+done
+```
+
+#### Method 3: High-Volume Performance Test
+```bash
+# Create a performance test script
+cat > performance_test.sh << 'EOF'
+#!/bin/bash
+
+echo "🚀 Starting APMS Performance Test..."
+
+# Configuration
+MESSAGES=1000
+CONCURRENT=10
+SITES=("plantA" "plantB" "plantC")
+EDGES=("edge01" "edge02" "edge03" "edge04")
+
+echo "📊 Sending $MESSAGES messages with $CONCURRENT concurrent publishers..."
+
+# Function to send messages
+send_message() {
+    local site=$1
+    local edge=$2
+    local msg_id=$3
+    
+    docker run --rm --network apms-studio-lite_default \
+      efrecon/mqtt-client pub -h emqx -t apms/v1/$site/$edge/machine \
+      -m "{\"ts\":\"2025-09-02T$(date +%H:%M:%S)Z\",\"site_id\":\"$site\",\"edge_id\":\"$edge\",\"source\":\"machine\",\"metrics\":[{\"name\":\"cycle_time_s\",\"value\":$((RANDOM % 150 + 75)),\"unit\":\"s\"},{\"name\":\"temperature_c\",\"value\":$((RANDOM % 40 + 20)),\"unit\":\"°C\"},{\"name\":\"efficiency_pct\",\"value\":$((RANDOM % 20 + 80)),\"unit\":\"%\"}]}"
+}
+
+# Send messages concurrently
+for ((i=1; i<=MESSAGES; i++)); do
+    site=${SITES[$RANDOM % ${#SITES[@]}]}
+    edge=${EDGES[$RANDOM % ${#EDGES[@]}]}
+    
+    send_message $site $edge $i &
+    
+    # Control concurrency
+    if (( i % CONCURRENT == 0 )); then
+        wait
+        echo "📤 Sent batch $((i/CONCURRENT)) ($i/$MESSAGES messages)"
+    fi
+done
+
+wait
+echo "✅ Performance test completed!"
+EOF
+
+chmod +x performance_test.sh
+./performance_test.sh
+```
+
+### Advanced Data Generation Techniques
+
+#### Method 4: Custom Data Generator with Realistic Patterns
+```python
+# Create custom_data_generator.py
+cat > tools/custom_data_generator.py << 'EOF'
+import json
+import time
+import random
+import os
+from datetime import datetime, timezone
+import paho.mqtt.client as mqtt
+from dotenv import load_dotenv
+
+load_dotenv()
+
+MQTT_HOST = os.getenv("MQTT_HOST", "emqx")
+MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
+
+def generate_realistic_machine_data(edge_id, timestamp):
+    """Generate realistic manufacturing data with patterns"""
+    base_temp = 25 + random.uniform(-5, 15)  # Base temperature with variation
+    efficiency = 85 + random.uniform(-10, 10)  # Efficiency with normal variation
+    
+    # Simulate machine wear over time (gradually increasing temperature)
+    hours = int(timestamp.split('T')[1].split(':')[0])
+    wear_factor = hours / 24.0  # 0 to 1 throughout the day
+    temp_increase = wear_factor * 20  # Up to 20°C increase
+    
+    return [
+        {"name": "cycle_time_s", "value": round(random.uniform(60, 180), 2), "unit": "s"},
+        {"name": "temperature_c", "value": round(base_temp + temp_increase, 2), "unit": "°C"},
+        {"name": "vibration_mm_s", "value": round(random.uniform(0.5, 8.0), 2), "unit": "mm/s"},
+        {"name": "power_consumption_kw", "value": round(random.uniform(1.5, 12.0), 2), "unit": "kW"},
+        {"name": "efficiency_pct", "value": round(efficiency, 2), "unit": "%"},
+        {"name": "parts_produced", "value": random.randint(5, 25), "unit": "count"},
+        {"name": "downtime_s", "value": random.randint(0, 120), "unit": "s"}
+    ]
+
+def main():
+    client = mqtt.Client()
+    client.connect(MQTT_HOST, MQTT_PORT, 60)
+    
+    sites = ["plantA", "plantB", "plantC"]
+    edges = ["edge01", "edge02", "edge03", "edge04"]
+    
+    print("🎯 Starting Custom Realistic Data Generator...")
+    
+    try:
+        while True:
+            for site in sites:
+                for edge in edges:
+                    timestamp = datetime.now(timezone.utc).isoformat()
+                    
+                    payload = {
+                        "ts": timestamp,
+                        "site_id": site,
+                        "edge_id": edge,
+                        "source": "machine",
+                        "metrics": generate_realistic_machine_data(edge, timestamp)
+                    }
+                    
+                    topic = f"apms/v1/{site}/{edge}/machine"
+                    client.publish(topic, json.dumps(payload), qos=1)
+                    
+                    print(f"📤 {site}/{edge}: {len(payload['metrics'])} metrics")
+            
+            print("⏳ Waiting 5 seconds...")
+            time.sleep(5)
+            
+    except KeyboardInterrupt:
+        print("\n🛑 Generator stopped")
+        client.disconnect()
+
+if __name__ == "__main__":
+    main()
+EOF
+
+# Run the custom generator
+cd tools && python custom_data_generator.py
+```
+
+#### Method 5: Load Testing with Multiple Publishers
+```bash
+# Create multiple concurrent publishers
+cat > load_test.sh << 'EOF'
+#!/bin/bash
+
+echo "🔥 Starting Load Test with Multiple Publishers..."
+
+# Start 5 concurrent publishers
+for i in {1..5}; do
+    docker run --rm --network apms-studio-lite_default \
+      -v $(pwd)/tools:/tools \
+      -e MQTT_HOST=emqx \
+      --name publisher_$i \
+      python:3.11-slim \
+      bash -c "
+        pip install paho-mqtt python-dotenv && 
+        cd /tools && 
+        python -c '
+import json, time, random, paho.mqtt.client as mqtt
+client = mqtt.Client()
+client.connect(\"emqx\", 1883, 60)
+while True:
+    payload = {
+        \"ts\": time.strftime(\"%Y-%m-%dT%H:%M:%SZ\", time.gmtime()),
+        \"site_id\": f\"plant{random.randint(1,3)}\",
+        \"edge_id\": f\"edge{random.randint(1,4):02d}\",
+        \"source\": \"machine\",
+        \"metrics\": [
+            {\"name\": \"cycle_time_s\", \"value\": random.uniform(50, 200), \"unit\": \"s\"},
+            {\"name\": \"temperature_c\", \"value\": random.uniform(20, 80), \"unit\": \"°C\"}
+        ]
+    }
+    client.publish(f\"apms/v1/{payload[\"site_id\"]}/{payload[\"edge_id\"]}/machine\", json.dumps(payload), qos=1)
+    time.sleep(1)
+        '" &
+done
+
+echo "📊 Load test running... Press Ctrl+C to stop"
+trap 'echo "🛑 Stopping load test..."; pkill -f "python.*mqtt"; exit' INT
+wait
+EOF
+
+chmod +x load_test.sh
+./load_test.sh
+```
+
+### Data Visualization Verification
+
+#### Check Data Ingestion
+```bash
+# Monitor ingestor logs in real-time
+docker compose logs --no-log-prefix ingestor -f
+
+# Check data volume
+docker exec -it ls_postgres psql -U apms -d apms -c "
+SELECT 
+  COUNT(*) as total_metrics,
+  COUNT(DISTINCT site_id) as sites,
+  COUNT(DISTINCT edge_id) as edges,
+  MIN(ts) as earliest,
+  MAX(ts) as latest
+FROM metrics_raw;"
+
+# Check metric types distribution
+docker exec -it ls_postgres psql -U apms -d apms -c "
+SELECT 
+  name,
+  COUNT(*) as count,
+  ROUND(AVG(val_num), 2) as avg_value,
+  ROUND(MIN(val_num), 2) as min_value,
+  ROUND(MAX(val_num), 2) as max_value
+FROM metrics_raw 
+WHERE val_num IS NOT NULL 
+GROUP BY name 
+ORDER BY count DESC 
+LIMIT 10;"
+```
+
+#### Verify Grafana Dashboard
+```bash
+# Check Grafana health
+curl -s http://localhost:3300/api/health
+
+# Test dashboard query
+curl -s -u admin:admin -X POST "http://localhost:3300/api/ds/query" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "queries": [{
+      "refId": "A",
+      "datasource": {"type": "postgres", "uid": "PB98DD75A99D8EE48"},
+      "rawSql": "SELECT COUNT(*) as total FROM metrics_raw",
+      "format": "table"
+    }],
+    "from": "now-1h",
+    "to": "now"
+  }'
+```
+
+### Performance Metrics to Monitor
+
+#### System Performance
+```bash
+# Monitor container resources
+docker stats ls_ingestor ls_postgres ls_grafana
+
+# Check MQTT message rate
+docker compose logs --no-log-prefix ingestor -f | grep "Inserted" | tail -10
+
+# Database performance
+docker exec -it ls_postgres psql -U apms -d apms -c "
+SELECT 
+  schemaname, tablename, 
+  pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) as size
+FROM pg_tables 
+WHERE schemaname = 'public' 
+ORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC;"
+```
+
+#### Data Quality Checks
+```bash
+# Check for data gaps
+docker exec -it ls_postgres psql -U apms -d apms -c "
+SELECT 
+  DATE_TRUNC('minute', ts) as minute,
+  COUNT(*) as messages_per_minute
+FROM metrics_raw 
+WHERE ts >= NOW() - INTERVAL '10 minutes'
+GROUP BY DATE_TRUNC('minute', ts)
+ORDER BY minute DESC;"
+
+# Validate data ranges
+docker exec -it ls_postgres psql -U apms -d apms -c "
+SELECT 
+  name,
+  COUNT(*) as total,
+  SUM(CASE WHEN val_num < 0 THEN 1 ELSE 0 END) as negative_values,
+  SUM(CASE WHEN val_num IS NULL AND val_text IS NULL THEN 1 ELSE 0 END) as null_values
+FROM metrics_raw 
+GROUP BY name 
+ORDER BY total DESC 
+LIMIT 10;"
+```
+
+### Troubleshooting Data Issues
+
+#### Issue: No Data Appearing in Grafana
+```bash
+# Check if data is being ingested
+docker compose logs ingestor --tail=10
+
+# Verify database connectivity from Grafana
+docker exec ls_grafana curl -s http://postgres:5432/ | head -5
+
+# Test direct database query
+docker exec -it ls_postgres psql -U apms -d apms -c "SELECT COUNT(*) FROM metrics_raw;"
+```
+
+#### Issue: Dashboard Shows Old Data
+```bash
+# Force dashboard refresh
+curl -s -u admin:admin -X POST "http://localhost:3300/api/dashboards/db/apms-studio-lite-manufacturing-analytics-dashboard/recalculate"
+
+# Clear Grafana cache
+docker compose restart grafana
+```
+
+#### Issue: Performance Degradation
+```bash
+# Check database indexes
+docker exec -it ls_postgres psql -U apms -d apms -c "
+SELECT 
+  indexname, 
+  idx_scan, 
+  idx_tup_read, 
+  idx_tup_fetch 
+FROM pg_stat_user_indexes 
+WHERE schemaname = 'public';"
+
+# Analyze query performance
+docker exec -it ls_postgres psql -U apms -d apms -c "EXPLAIN ANALYZE SELECT * FROM metrics_raw ORDER BY ts DESC LIMIT 100;"
+```
+
+### Scaling for High-Volume Testing
+
+#### Database Optimization
+```sql
+-- Add performance indexes
+CREATE INDEX IF NOT EXISTS idx_metrics_ts_name ON metrics_raw (ts DESC, name);
+CREATE INDEX IF NOT EXISTS idx_metrics_site_edge ON metrics_raw (site_id, edge_id);
+CREATE INDEX IF NOT EXISTS idx_metrics_val_num ON metrics_raw (name, val_num) WHERE val_num IS NOT NULL;
+```
+
+#### Ingestor Optimization
+```python
+# Batch processing for high volume
+def batch_insert_metrics(cur, metrics_batch):
+    """Insert multiple metrics in a single transaction"""
+    # Implementation for batch processing
+    pass
+```
+
+This comprehensive guide provides multiple methods to generate test data for performance testing and visualization in your APMS-lite system. Choose the method that best fits your testing needs! 🚀
 
 ## Support & Resources
 

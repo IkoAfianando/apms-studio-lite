@@ -32,7 +32,7 @@ services:
       emqx:
         condition: service_started
     healthcheck:
-      test: ["CMD", "python", "-c", "import psycopg2; psycopg2.connect(os.getenv('PG_DSN'))"]
+      test: ["CMD", "python", "-c", "import psycopg2; psycopg2.connect('dbname=apms user=apms password=pgpass host=postgres')"]
       interval: 30s
       timeout: 10s
       retries: 3
