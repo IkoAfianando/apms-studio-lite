@@ -6,7 +6,8 @@ datasources:
     url: postgres:5432
     database: apms
     user: apms
-    password: pgpass
+    secureJsonData:
+      password: pgpass
     jsonData:
       sslmode: disable
       maxOpenConns: 100
