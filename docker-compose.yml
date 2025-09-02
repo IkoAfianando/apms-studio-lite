@@ -4,7 +4,7 @@ services:
     container_name: ls_emqx
     ports:
       - "18085:18083"   # dashboard only
-    # (no 1883 host mapping)
+      - "1883:1883"     # MQTT port
 
   postgres:
     image: postgres:16
