@@ -134,7 +134,3 @@ docker compose logs ingestor
 2. Add tests for new features
 3. Update documentation
 4. Ensure all services start correctly
-
-## License
-
-[Add license information]
