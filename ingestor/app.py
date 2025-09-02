@@ -114,7 +114,7 @@ if __name__ == "__main__":
     logger.info("Ingestor starting...")
     connect_db()
 
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    client = mqtt.Client()
     client.on_connect = on_connect
     client.on_message = on_message
 

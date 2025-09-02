@@ -1,0 +1,16 @@
+apiVersion: 1
+
+datasources:
+  - name: APMS_PostgreSQL
+    type: postgres
+    url: postgres:5432
+    database: apms
+    user: apms
+    password: pgpass
+    jsonData:
+      sslmode: disable
+      maxOpenConns: 100
+      maxIdleConns: 10
+      connMaxLifetime: 14400
+    editable: true
+    isDefault: true

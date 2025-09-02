@@ -35,18 +35,21 @@ This simulator replicates the production APMS architecture on your local machine
 
 3. **Verify Services:**
    - EMQX Dashboard: http://localhost:18085 (admin/public)
-   - Grafana: http://localhost:3300 (admin/admin)
+   - **Grafana Dashboard: http://localhost:3300 (admin/admin)** - *Auto-configured with APMS dashboard!*
    - Postgres: Accessible via `docker exec -it ls_postgres psql -U apms -d apms`
 
-4. **Publish Test Data:**
-   ```bash
-   docker run --rm --network apms-studio-lite_default efrecon/mqtt-client pub -h emqx -t apms/v1/plantA/edge01/plc -m '{"ts":"2025-09-01T12:00:00Z","site_id":"plantA","edge_id":"edge01","source":"plc","metrics":[{"name":"cycle_time_s","value":123.0,"unit":"s"}]}'
-   ```
+4. **View Pre-configured Dashboard:**
+   - Open http://localhost:3300
+   - Login with admin/admin
+   - Navigate to "APMS Studio Lite - Manufacturing Analytics Dashboard"
+   - The dashboard will automatically display real-time metrics!
 
-5. **Check Data Ingestion:**
+5. **Generate Sample Data (Optional):**
    ```bash
-   docker exec -it ls_postgres psql -U apms -d apms -c "SELECT ts,site_id,edge_id,source,name,val_num,unit FROM metrics_raw ORDER BY ts DESC LIMIT 5;"
+   cd tools
+   python data_generator.py
    ```
+   This will generate diverse manufacturing metrics across multiple sites and edge devices.
 
 ## Services
 
@@ -71,7 +74,14 @@ This simulator replicates the production APMS architecture on your local machine
 ### Grafana (Visualization)
 - **Purpose:** Client-facing dashboards for KPIs and monitoring
 - **Access:** http://localhost:3300
-- **Setup:** Connect to Postgres datasource for queries
+- **Auto-Setup:** Pre-configured PostgreSQL datasource and APMS dashboard
+- **Features:**
+  - Real-time metrics visualization
+  - Manufacturing KPIs (cycle time, efficiency, quality)
+  - System monitoring (CPU, memory, disk I/O)
+  - Multi-site and multi-edge device support
+  - Interactive time range selection
+  - Auto-refresh every 30 seconds
 
 ## Development
 
@@ -100,7 +110,41 @@ Configure via `.env` file:
 2. **Monitor EMQX:** Check dashboard for message throughput
 3. **Check Ingestor Logs:** `docker compose logs --no-log-prefix ingestor -f`
 4. **Query Database:** Verify data persistence and constraints
-5. **Visualize in Grafana:** Create dashboards from Postgres data
+5. **Visualize in Grafana:** View the pre-configured dashboard with real-time data
+
+## Advanced Features
+
+### Automated Data Generation
+The `tools/data_generator.py` script provides comprehensive test data:
+
+```bash
+cd tools
+python data_generator.py
+```
+
+**Features:**
+- **Multi-Site Simulation:** Generates data for plantA, plantB, plantC
+- **Multi-Edge Devices:** Simulates edge01, edge02, edge03, edge04
+- **Diverse Metrics:**
+  - Machine metrics (cycle time, temperature, vibration, power)
+  - System metrics (CPU, memory, disk I/O, network)
+  - Quality metrics (defect rates, inspection results)
+- **Realistic Values:** Industry-standard ranges and distributions
+- **Continuous Generation:** Runs indefinitely with 10-second intervals
+
+### Pre-configured Dashboard Panels
+
+The Grafana dashboard includes:
+
+1. **Cycle Time Trends** - Time series of manufacturing cycle times
+2. **System Metrics Overview** - Recent data table
+3. **CPU Usage by Edge Device** - Bar chart comparison
+4. **Memory Usage Trends** - Multi-series time chart
+5. **Disk I/O Performance** - Read/write performance visualization
+6. **Metrics Summary** - Total metrics count with thresholds
+7. **Active Edge Devices** - Current device count
+8. **Data Ingestion Rate** - Messages per minute
+9. **Recent Alerts & Status** - Quality and status information
 
 ## Troubleshooting
 
