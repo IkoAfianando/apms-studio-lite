@@ -11,7 +11,7 @@
         "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
         "targets": [
           {
-            "rawSql": "SELECT ts as time, val_num as value, name as metric FROM metrics_raw WHERE name = 'cycle_time_s' ORDER BY ts DESC LIMIT 1000",
+            "rawSql": "SELECT ts as time, val_num as value, name as metric FROM metrics_raw WHERE name = 'cycle_time_s' ORDER BY ts ASC LIMIT 1000",
             "format": "time_series"
           }
         ],
@@ -70,7 +70,7 @@
         "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8},
         "targets": [
           {
-            "rawSql": "SELECT ts as time, val_num as value, edge_id as series FROM metrics_raw WHERE name = 'memory_free_gb' ORDER BY ts DESC LIMIT 500",
+            "rawSql": "SELECT ts as time, val_num as value, edge_id as series FROM metrics_raw WHERE name = 'memory_free_gb' ORDER BY ts ASC LIMIT 500",
             "format": "time_series"
           }
         ],
@@ -88,7 +88,7 @@
         "gridPos": {"h": 8, "w": 8, "x": 16, "y": 8},
         "targets": [
           {
-            "rawSql": "SELECT ts as time, val_num as value, CONCAT(edge_id, ' - ', name) as series FROM metrics_raw WHERE name LIKE 'disk_%' ORDER BY ts DESC LIMIT 500",
+            "rawSql": "SELECT ts as time, val_num as value, CONCAT(edge_id, ' - ', name) as series FROM metrics_raw WHERE name LIKE 'disk_%' ORDER BY ts ASC LIMIT 500",
             "format": "time_series"
           }
         ],
