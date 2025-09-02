@@ -9,5 +9,8 @@ CREATE TABLE IF NOT EXISTS metrics_raw (
   unit      text
 );
 
+-- Add UNIQUE constraint to support ON CONFLICT in inserts
+ALTER TABLE metrics_raw ADD CONSTRAINT IF NOT EXISTS unique_metric UNIQUE (ts, site_id, edge_id, source, name);
+
 CREATE INDEX IF NOT EXISTS idx_metrics_time   ON metrics_raw (ts DESC);
 CREATE INDEX IF NOT EXISTS idx_metrics_lookup ON metrics_raw (site_id, edge_id, name, ts DESC);

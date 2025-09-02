@@ -9,10 +9,8 @@ services:
   postgres:
     image: postgres:16
     container_name: ls_postgres
-    environment:
-      - POSTGRES_PASSWORD=pgpass
-      - POSTGRES_USER=apms
-      - POSTGRES_DB=apms
+    env_file:
+      - .env
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./sql/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
@@ -26,16 +24,18 @@ services:
   ingestor:
     build: ./ingestor
     container_name: ls_ingestor
-    environment:
-      - MQTT_HOST=emqx
-      - MQTT_PORT=1883
-      - MQTT_TOPIC=apms/v1/+/+/+
-      - PG_DSN=dbname=apms user=apms password=pgpass host=postgres
+    env_file:
+      - .env
     depends_on:
       postgres:
         condition: service_healthy
       emqx:
         condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import psycopg2; psycopg2.connect(os.getenv('PG_DSN'))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   grafana:
     image: grafana/grafana:11.1.0
