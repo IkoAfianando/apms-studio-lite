@@ -1,10 +1,48 @@
 # APMS Studio Lite - Local Simulator
 
-A local development environment for simulating the APMS (Advanced Process Monitoring System) data flow: MQTT → EMQX → Ingestor → Postgres → Grafana.
+A comprehensive local development environment for simulating the APMS (Advanced Process Monitoring System) data flow: MQTT → EMQX → Ingestor → Postgres → Grafana.
 
-## Overview
+## 🚀 Quick Start (5 minutes)
 
-This simulator replicates the production APMS architecture on your local machine, allowing safe testing of the entire data pipeline before deploying to factory servers. It reduces risk, speeds up iteration, and ensures alignment with the overall APMS plan.
+```bash
+# 1. Clone and setup
+git clone https://github.com/IkoAfianando/apms-studio-lite
+cd apms-studio-lite
+
+# 2. Configure environment
+cp .env.example .env
+
+# 3. Start all services
+docker compose up --build -d
+
+# 4. Wait for services to be ready (2-3 minutes)
+docker compose ps
+
+# 5. Generate sample data
+./quick_data.sh 100
+
+# 6. Open dashboard
+open http://localhost:3300  # admin/admin
+```
+
+**That's it!** Your APMS dashboard will be running with real-time data.
+
+## 📋 Table of Contents
+
+- [Overview](#overview)
+- [Prerequisites](#prerequisites)
+- [Complete Setup Guide](#complete-setup-guide)
+- [Environment Configuration](#environment-configuration)
+- [Data Generation](#data-generation)
+- [Database Seeding](#database-seeding)
+- [Services Overview](#services-overview)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+- [API Reference](#api-reference)
+
+## 📖 Overview
+
+This simulator replicates the production APMS architecture on your local machine, allowing safe testing of the entire data pipeline before deploying to factory servers.
 
 ### Architecture
 
@@ -14,66 +52,731 @@ This simulator replicates the production APMS architecture on your local machine
    Test Data         Message Broker    Data Processing     Data Storage   Visualization
 ```
 
-## Prerequisites
+### Key Features
 
-- Docker and Docker Compose
-- Python 3.11+ (for local testing)
-- Git
+- ✅ **Complete Data Pipeline**: MQTT → Database → Visualization
+- ✅ **Real-time Monitoring**: Live dashboards with auto-refresh
+- ✅ **Multi-site Support**: Simulate multiple plants and edge devices
+- ✅ **Rich Data Types**: System metrics, production data, alerts, and more
+- ✅ **Easy Setup**: Docker-based with one-command deployment
+- ✅ **Extensible**: Add custom metrics and dashboards easily
 
-## Quick Start
+## 🔧 Prerequisites
 
-1. **Clone and Setup:**
-   ```bash
-   git clone <repository-url>
-   cd apms-studio-lite
-   ```
+- **Docker & Docker Compose** (latest versions recommended)
+- **Python 3.11+** (for local development and data generators)
+- **Git** (for cloning the repository)
+- **Web Browser** (for accessing dashboards)
 
-2. **Start Services:**
-   ```bash
-   docker compose up --build -d
-   ```
+### System Requirements
 
-3. **Verify Services:**
-   - EMQX Dashboard: http://localhost:18085 (admin/public)
-   - **Grafana Dashboard: http://localhost:3300 (admin/admin)** - *Auto-configured with APMS dashboard!*
-   - Postgres: Accessible via `docker exec -it ls_postgres psql -U apms -d apms`
+- **RAM**: 4GB minimum, 8GB recommended
+- **Disk**: 5GB free space
+- **OS**: Linux, macOS, or Windows with WSL2
 
-4. **View Pre-configured Dashboard:**
-   - Open http://localhost:3300
-   - Login with admin/admin
-   - Navigate to "APMS Studio Lite - Manufacturing Analytics Dashboard"
-   - The dashboard will automatically display real-time metrics!
+## 📚 Complete Setup Guide
 
-5. **Generate Sample Data (Optional):**
-   ```bash
-   # Option 1: Run from host (after exposing MQTT port)
-   cd tools
-   python data_generator.py
+### Step 1: Clone Repository
 
-   # Option 2: Run inside container (always works)
-   docker cp tools/data_generator.py ls_ingestor:/tmp/
-   docker exec -it ls_ingestor bash -c "cd /tmp && MQTT_HOST=emqx python data_generator.py"
+```bash
+git clone <repository-url>
+cd apms-studio-lite
+```
 
-   # Option 3: Quick test with single message
-   docker run --rm --network apms-studio-lite_default \
-     efrecon/mqtt-client pub -h emqx -t apms/v1/plantA/edge01/machine \
-     -m '{"ts":"2025-09-02T15:00:00Z","site_id":"plantA","edge_id":"edge01","source":"machine","metrics":[{"name":"cycle_time_s","value":120.5,"unit":"s"}]}'
-   ```
+### Step 2: Environment Configuration
 
-   **Data Generator Options:**
-   ```bash
-   # Full data generator (machine + system + quality metrics)
-   cd tools && python data_generator.py
+#### Option A: Use Existing .env (Recommended)
 
-   # Custom generator (machine metrics only)
-   cd tools && python custom_data_generator.py
+The project comes with a pre-configured `.env` file:
 
-   # Quick data generation scripts
-   ./quick_data.sh 50
-   ./monitor.sh
-   ./performance_test.sh
-   ./load_test.sh
-   ```
+```bash
+# Check if .env exists
+ls -la .env
+
+# If it exists, you're ready to go!
+# If not, copy from example:
+cp .env.example .env
+```
+
+#### Option B: Manual Configuration
+
+Copy the example file and customize:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` with your preferred settings:
+
+```bash
+# Database Configuration
+POSTGRES_PASSWORD=your_secure_password
+POSTGRES_USER=apms
+POSTGRES_DB=apms
+
+# MQTT Configuration
+MQTT_HOST=emqx          # Use 'localhost' if running generators from host
+MQTT_PORT=1883
+MQTT_TOPIC=apms/v1/+/+/+
+
+# Database Connections
+PG_DSN=dbname=apms user=apms password=your_secure_password host=postgres
+DATABASE_URL=postgresql://apms:your_secure_password@postgres:5432/apms
+```
+
+#### Environment Files Reference
+
+| File | Purpose | When to Use |
+|------|---------|-------------|
+| `.env` | Production/local settings | Always use this for running services |
+| `.env.example` | Template with defaults | Copy to create your `.env` |
+
+### Step 3: Start Services
+
+```bash
+# Start all services in background
+docker compose up --build -d
+
+# Wait for services to be healthy (2-3 minutes)
+# Monitor progress:
+docker compose logs -f --tail=10
+```
+
+### Step 4: Verify Services
+
+```bash
+# Check all services are running
+docker compose ps
+
+# Expected output:
+NAME                    STATUS
+ls_emqx                 running (healthy)
+ls_postgres            running (healthy)
+ls_ingestor            running (healthy)
+ls_grafana             running (healthy)
+ls_api                 running (healthy)
+```
+
+### Step 5: Access Interfaces
+
+| Service | URL | Credentials | Purpose |
+|---------|-----|-------------|---------|
+| **Grafana** | http://localhost:3300 | admin/admin | Main dashboard |
+| **EMQX** | http://localhost:18085 | admin/public | MQTT monitoring |
+| **API** | http://localhost:8000 | - | REST API (if needed) |
+
+### Step 6: Generate Sample Data
+
+Choose one of these options:
+
+#### Option A: Quick Data Generation (Recommended)
+
+```bash
+# Generate 100 sample records quickly
+./quick_data.sh 100
+```
+
+#### Option B: Enhanced Data Generator
+
+```bash
+# Run the comprehensive data generator
+python tools/enhanced_data_generator.py
+```
+
+#### Option C: Manual Data Generation
+
+```bash
+# From host (requires MQTT port exposure)
+MQTT_HOST=localhost python tools/data_generator.py
+
+# Or from container (always works)
+docker cp tools/data_generator.py ls_ingestor:/tmp/
+docker exec -it ls_ingestor bash -c "cd /tmp && python data_generator.py"
+```
+
+### Step 7: View Dashboard
+
+1. **Open Grafana**: http://localhost:3300
+2. **Login**: admin / admin
+3. **Navigate**: Dashboards → "APMS Studio Lite - Manufacturing Analytics Dashboard"
+4. **Enjoy**: Real-time data visualization!
+
+## ⚙️ Environment Configuration
+
+### .env File Structure
+
+```bash
+# Database Configuration
+POSTGRES_PASSWORD=pgpass          # Database password
+POSTGRES_USER=apms               # Database username
+POSTGRES_DB=apms                 # Database name
+
+# MQTT Configuration
+MQTT_HOST=emqx                   # MQTT broker hostname
+MQTT_PORT=1883                   # MQTT broker port
+MQTT_TOPIC=apms/v1/+/+/+         # MQTT topic pattern
+
+# Database Connections
+PG_DSN=dbname=apms user=apms password=pgpass host=postgres
+DATABASE_URL=postgresql://apms:pgpass@postgres:5432/apms
+```
+
+### Configuration Options
+
+#### For Local Development
+
+```bash
+# Use localhost for MQTT when running generators from host
+MQTT_HOST=localhost
+MQTT_PORT=1883
+
+# Use local database
+DATABASE_URL=postgresql://apms:pgpass@localhost:5432/apms
+```
+
+#### For Docker Environment
+
+```bash
+# Use service names for inter-container communication
+MQTT_HOST=emqx
+DATABASE_URL=postgresql://apms:pgpass@postgres:5432/apms
+```
+
+## 📊 Data Generation
+
+### Available Data Generators
+
+| Generator | Purpose | Data Types | Best For |
+|-----------|---------|------------|----------|
+| `enhanced_data_generator.py` | Complete simulation | System + Production + AI | Full testing |
+| `data_generator.py` | Full metrics | System + Machine + Quality | Dashboard testing |
+| `custom_data_generator.py` | Machine only | Production metrics | Basic testing |
+| `publisher.py` | Manual publishing | Any custom data | Development |
+
+### Running Data Generators
+
+#### Method 1: From Host (Recommended)
+
+```bash
+# 1. Ensure MQTT port is exposed in docker-compose.yml
+# Add this under emqx service ports:
+# - "1883:1883"
+
+# 2. Update .env
+echo "MQTT_HOST=localhost" >> .env
+
+# 3. Run generator
+cd tools
+python enhanced_data_generator.py
+```
+
+#### Method 2: From Container
+
+```bash
+# Copy and run inside ingestor container
+docker cp tools/enhanced_data_generator.py ls_ingestor:/tmp/
+docker exec -it ls_ingestor bash -c "cd /tmp && python enhanced_data_generator.py"
+```
+
+#### Method 3: Quick Scripts
+
+```bash
+# Generate specific number of records
+./quick_data.sh 50
+
+# Monitor data generation
+./monitor.sh
+
+# Performance testing
+./performance_test.sh
+
+# Load testing
+./load_test.sh
+```
+
+### Data Generator Features
+
+#### Enhanced Data Generator (`tools/enhanced_data_generator.py`)
+
+**Generates:**
+- ✅ System metrics (CPU, memory, disk I/O)
+- ✅ Production rates and efficiency
+- ✅ AI inference reports
+- ✅ Camera status updates
+- ✅ Machine logs
+- ✅ System alerts
+- ✅ Production downtime events
+
+**Usage:**
+```bash
+# Run with custom MQTT host
+MQTT_HOST=localhost python tools/enhanced_data_generator.py
+
+# Run for specific duration
+timeout 300 python tools/enhanced_data_generator.py
+```
+
+#### Standard Data Generator (`tools/data_generator.py`)
+
+**Generates:**
+- ✅ Machine metrics (cycle time, temperature, vibration)
+- ✅ System metrics (CPU, memory, disk)
+- ✅ Quality metrics (defect rates, accuracy)
+
+**Usage:**
+```bash
+cd tools
+python data_generator.py
+```
+
+### Custom Data Publishing
+
+```bash
+# Using publisher tool
+cd tools
+python publisher.py
+
+# Manual MQTT message
+docker run --rm --network apms-studio-lite_default \
+  efrecon/mqtt-client pub -h emqx -t apms/v1/plantA/edge01/system \
+  -m '{"ts":"2025-09-03T10:00:00Z","site_id":"plantA","edge_id":"edge01","source":"system","metrics":[{"name":"cpu_usage_pct","value":65.5,"unit":"%"}]}'
+```
+
+## 🌱 Database Seeding
+
+### Available Seeders
+
+#### 1. Sample Data Seeder (`scripts/seed_sample_data.py`)
+
+**Purpose**: Populate database with initial manufacturing events and incidents.
+
+```bash
+# Run seeder
+cd scripts
+python seed_sample_data.py
+```
+
+**What it creates:**
+- Production sites
+- Machines
+- Manufacturing events
+- Incidents
+- Basic relationships
+
+#### 2. Tools Seeder (`tools/seeder.py`)
+
+**Purpose**: Generate test data for development and testing.
+
+```bash
+cd tools
+python seeder.py
+```
+
+#### 3. Docker Seeder Service
+
+The `seeder` service in docker-compose.yml can be used for automated seeding:
+
+```bash
+# Run seeder profile
+docker compose --profile seeder up
+
+# Or run manually
+docker compose run --rm seeder
+```
+
+### Seeding Workflow
+
+```bash
+# 1. Start services
+docker compose up -d postgres
+
+# 2. Wait for database to be ready
+sleep 10
+
+# 3. Run seeder
+cd scripts
+python seed_sample_data.py
+
+# 4. Verify data
+docker exec -it ls_postgres psql -U apms -d apms -c "SELECT COUNT(*) FROM machine;"
+```
+
+### Seeding Options
+
+#### For Development
+
+```bash
+# Quick seeding with minimal data
+cd scripts
+python seed_sample_data.py --minimal
+
+# Full seeding with comprehensive data
+cd scripts
+python seed_sample_data.py --full
+```
+
+#### For Testing
+
+```bash
+# Generate test scenarios
+cd tools
+python seeder.py --scenarios
+
+# Generate edge cases
+cd tools
+python seeder.py --edge-cases
+```
+
+## 🏗️ Services Overview
+
+### EMQX (MQTT Broker)
+
+**Purpose**: Message broker for IoT data ingestion
+
+```bash
+# Access dashboard
+open http://localhost:18085
+# Credentials: admin/public
+
+# Check MQTT status
+docker compose exec emqx emqx_ctl status
+
+# View MQTT clients
+docker compose exec emqx emqx_ctl clients list
+```
+
+### Postgres (Database)
+
+**Purpose**: Primary data storage with time-series optimization
+
+```bash
+# Access database
+docker exec -it ls_postgres psql -U apms -d apms
+
+# Check data counts
+docker exec -it ls_postgres psql -U apms -d apms -c "
+SELECT 'metrics_raw' as table_name, COUNT(*) as count FROM metrics_raw
+UNION ALL
+SELECT 'production_rates', COUNT(*) FROM production_rates
+UNION ALL
+SELECT 'system_alerts', COUNT(*) FROM system_alerts;"
+
+# View recent data
+docker exec -it ls_postgres psql -U apms -d apms -c "SELECT * FROM metrics_raw ORDER BY ts DESC LIMIT 5;"
+```
+
+### Ingestor (Data Processor)
+
+**Purpose**: MQTT message processing and database insertion
+
+```bash
+# View ingestor logs
+docker compose logs -f ingestor
+
+# Check ingestor health
+docker compose exec ingestor python -c "import psycopg2; psycopg2.connect('dbname=apms user=apms password=pgpass host=postgres'); print('DB Connected')"
+
+# Restart ingestor
+docker compose restart ingestor
+```
+
+### Grafana (Visualization)
+
+**Purpose**: Real-time dashboards and analytics
+
+```bash
+# Access dashboard
+open http://localhost:3300
+# Credentials: admin/admin
+
+# Check Grafana health
+docker compose exec grafana curl -f http://localhost:3000/api/health
+
+# Reload dashboards
+curl -X POST "http://admin:admin@localhost:3300/api/admin/provisioning/dashboards/reload"
+```
+
+### API (FastAPI Backend)
+
+**Purpose**: REST API for additional functionality
+
+```bash
+# Access API documentation
+open http://localhost:8000/docs
+
+# Check API health
+curl http://localhost:8000/health
+
+# View API logs
+docker compose logs -f api
+```
+
+## 🔍 Troubleshooting
+
+### Common Issues
+
+#### "No data" in Grafana Dashboard
+
+**Symptoms**: Dashboard panels show "No data"
+
+**Solutions**:
+
+```bash
+# 1. Check if data exists
+docker exec -it ls_postgres psql -U apms -d apms -c "SELECT COUNT(*) FROM metrics_raw;"
+
+# 2. Generate sample data
+./quick_data.sh 50
+
+# 3. Check data generator logs
+docker compose logs ingestor --tail=20
+
+# 4. Verify MQTT connection
+docker exec -it ls_ingestor python -c "import paho.mqtt.client as mqtt; client = mqtt.Client(); client.connect('emqx', 1883, 60); print('Connected')"
+```
+
+#### Services Won't Start
+
+**Symptoms**: `docker compose ps` shows unhealthy services
+
+**Solutions**:
+
+```bash
+# 1. Check service logs
+docker compose logs <service_name>
+
+# 2. Restart specific service
+docker compose restart <service_name>
+
+# 3. Clean restart
+docker compose down -v
+docker compose up --build -d
+
+# 4. Check resource usage
+docker system df
+```
+
+#### MQTT Connection Refused
+
+**Symptoms**: Data generators fail with connection errors
+
+**Solutions**:
+
+```bash
+# 1. Expose MQTT port
+# Edit docker-compose.yml, add under emqx ports:
+# - "1883:1883"
+
+# 2. Restart EMQX
+docker compose restart emqx
+
+# 3. Update environment
+echo "MQTT_HOST=localhost" > .env
+
+# 4. Test connection
+docker run --rm --network apms-studio-lite_default efrecon/mqtt-client pub -h emqx -t test -m "test"
+```
+
+#### Database Connection Issues
+
+**Symptoms**: Services can't connect to Postgres
+
+**Solutions**:
+
+```bash
+# 1. Check database status
+docker compose exec postgres pg_isready -U apms -d apms
+
+# 2. View database logs
+docker compose logs postgres
+
+# 3. Reset database
+docker compose down -v
+docker compose up --build -d postgres
+
+# 4. Wait for database to be ready
+sleep 30
+```
+
+### Performance Issues
+
+```bash
+# Monitor resource usage
+docker stats
+
+# Check disk space
+df -h
+
+# View service logs for errors
+docker compose logs --tail=100
+
+# Restart all services
+docker compose restart
+```
+
+### Data Verification
+
+```bash
+# Check all data tables
+docker exec -it ls_postgres psql -U apms -d apms -c "
+\dt
+"
+
+# Count records in each table
+docker exec -it ls_postgres psql -U apms -d apms -c "
+SELECT schemaname, tablename, n_tup_ins as inserts
+FROM pg_stat_user_tables
+ORDER BY n_tup_ins DESC;
+"
+
+# View recent metrics
+docker exec -it ls_postgres psql -U apms -d apms -c "
+SELECT ts, site_id, edge_id, name, val_num, unit
+FROM metrics_raw
+ORDER BY ts DESC
+LIMIT 10;
+"
+```
+
+## 💻 Development
+
+### Local Development Setup
+
+```bash
+# 1. Setup Python environment
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+# or
+venv\Scripts\activate     # Windows
+
+# 2. Install dependencies
+pip install -r requirements.txt
+
+# 3. Setup environment
+cp .env.example .env
+# Edit .env with local settings
+
+# 4. Run tests
+pytest tests/
+
+# 5. Start local services
+docker compose up -d postgres emqx
+
+# 6. Run ingestor locally
+cd ingestor
+python app.py
+```
+
+### Testing
+
+```bash
+# Run all tests
+pytest tests/
+
+# Run specific test
+pytest tests/test_app.py::test_specific_function
+
+# Run with coverage
+pytest --cov=app tests/
+
+# Run integration tests
+pytest tests/ --tag=integration
+```
+
+### Code Quality
+
+```bash
+# Format code
+black .
+
+# Lint code
+flake8 .
+
+# Type checking
+mypy .
+
+# Security check
+bandit -r .
+```
+
+### Contributing
+
+1. **Fork** the repository
+2. **Create** a feature branch
+3. **Make** your changes
+4. **Test** thoroughly
+5. **Submit** a pull request
+
+## 📚 API Reference
+
+### REST API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/health` | GET | Service health check |
+| `/metrics` | GET | System metrics |
+| `/sites` | GET | List production sites |
+| `/machines` | GET | List machines |
+| `/events` | GET | Manufacturing events |
+
+### MQTT Topics
+
+| Topic Pattern | Description | Payload Format |
+|---------------|-------------|----------------|
+| `apms/v1/{site}/{edge}/system` | System metrics | SystemMetrics |
+| `apms/v1/{site}/{edge}/production` | Production data | ProductionRate |
+| `apms/v1/{site}/{edge}/inference` | AI results | InferenceReport |
+| `apms/v1/{site}/{edge}/camera` | Camera status | CameraStatus |
+| `apms/v1/{site}/{edge}/alerts` | System alerts | SystemAlert |
+
+### Database Schema
+
+#### Core Tables
+
+- `metrics_raw` - Time-series metrics data
+- `production_rates` - Manufacturing production data
+- `system_alerts` - System alerts and notifications
+- `machine_logs` - Machine operation logs
+- `inference_reports` - AI model inference results
+- `camera_status` - Camera monitoring data
+- `downtime_events` - Production downtime tracking
+
+## 📞 Support
+
+### Getting Help
+
+1. **Check this README** - Most common issues are covered here
+2. **Review logs** - `docker compose logs` often shows the problem
+3. **Check GitHub Issues** - Search for similar problems
+4. **Create an Issue** - If you can't find a solution
+
+### Useful Commands
+
+```bash
+# View all logs
+docker compose logs -f
+
+# View specific service logs
+docker compose logs -f <service_name>
+
+# Restart everything
+docker compose down
+docker compose up --build -d
+
+# Clean restart (removes all data)
+docker compose down -v
+docker compose up --build -d
+
+# Update services
+docker compose pull
+docker compose up --build -d
+```
+
+---
+
+**Happy simulating! 🎉**
+
+For more advanced usage and customization, see the [ENHANCED_SOP.md](ENHANCED_SOP.md) file.
 
 ## Complete Setup & Visualization Guide
 

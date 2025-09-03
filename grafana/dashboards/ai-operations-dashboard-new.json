@@ -1,0 +1,223 @@
+{
+  "id": null,
+  "title": "APMS Studio Lite - Manufacturing Analytics Dashboard",
+  "tags": ["APMS", "Manufacturing", "IoT", "MQTT"],
+  "timezone": "UTC",
+  "panels": [
+      {
+        "id": 1,
+        "title": "Cycle Time Trends",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "datasource": "APMS_PostgreSQL",
+            "rawSql": "SELECT ts as time, cycle_time_seconds as value, machine_id as series FROM production_rates ORDER BY ts ASC LIMIT 1000",
+            "format": "time_series"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "color": {"mode": "palette-classic"}
+          }
+        },
+        "options": {
+          "tooltip": {"mode": "single"}
+        }
+      },
+      {
+        "id": 2,
+        "title": "System Metrics Overview",
+        "type": "table",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+        "targets": [
+          {
+            "datasource": "APMS_PostgreSQL",
+            "rawSql": "SELECT ts, site_id, edge_id, source, name, val_num, val_text, unit FROM metrics_raw ORDER BY ts DESC LIMIT 50",
+            "format": "table"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "custom": {
+              "align": "left",
+              "displayMode": "auto"
+            }
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "CPU Usage by Edge Device",
+        "type": "barchart",
+        "gridPos": {"h": 8, "w": 8, "x": 0, "y": 8},
+        "targets": [
+          {
+            "datasource": "APMS_PostgreSQL",
+            "rawSql": "SELECT edge_id, AVG(val_num) as avg_cpu FROM metrics_raw WHERE name = 'cpu_usage_pct' GROUP BY edge_id ORDER BY avg_cpu DESC",
+            "format": "table"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "color": {"mode": "thresholds"}
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Memory Usage Trends",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8},
+        "targets": [
+          {
+            "datasource": "APMS_PostgreSQL",
+            "rawSql": "SELECT ts as time, val_num as value, edge_id as series FROM metrics_raw WHERE name = 'memory_free_gb' ORDER BY ts ASC LIMIT 500",
+            "format": "time_series"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "GB",
+            "color": {"mode": "palette-classic"}
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "Disk I/O Performance",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 8, "x": 16, "y": 8},
+        "targets": [
+          {
+            "datasource": "APMS_PostgreSQL",
+            "rawSql": "SELECT ts as time, val_num as value, CONCAT(edge_id, ' - ', name) as series FROM metrics_raw WHERE name LIKE 'disk_%' ORDER BY ts ASC LIMIT 500",
+            "format": "time_series"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "MB/s",
+            "color": {"mode": "palette-classic"}
+          }
+        }
+      },
+      {
+        "id": 6,
+        "title": "Metrics Summary",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 16},
+        "targets": [
+          {
+            "datasource": "APMS_PostgreSQL",
+            "rawSql": "SELECT COUNT(*) as total_metrics FROM metrics_raw",
+            "format": "table"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": null},
+                {"color": "red", "value": 80}
+              ]
+            }
+          }
+        },
+        "options": {
+          "reduceOptions": {
+            "values": false,
+            "calcs": ["lastNotNull"],
+            "fields": "/.*/"
+          }
+        }
+      },
+      {
+        "id": 7,
+        "title": "Active Edge Devices",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 16},
+        "targets": [
+          {
+            "datasource": "APMS_PostgreSQL",
+            "rawSql": "SELECT COUNT(DISTINCT edge_id) as active_devices FROM metrics_raw WHERE ts >= NOW() - INTERVAL '24 hours'",
+            "format": "table"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "red", "value": null},
+                {"color": "green", "value": 1}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 8,
+        "title": "Data Ingestion Rate",
+        "type": "timeseries",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+        "targets": [
+          {
+            "datasource": "APMS_PostgreSQL",
+            "rawSql": "SELECT DATE_TRUNC('minute', ts) as time, COUNT(*) as ingestion_rate FROM metrics_raw WHERE ts >= NOW() - INTERVAL '24 hours' GROUP BY DATE_TRUNC('minute', ts) ORDER BY time",
+            "format": "time_series"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "none",
+            "color": {"mode": "palette-classic"}
+          }
+        },
+        "options": {
+          "tooltip": {"mode": "single"}
+        }
+      },
+      {
+        "id": 9,
+        "title": "Recent Alerts & Status",
+        "type": "table",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+        "targets": [
+          {
+            "datasource": "APMS_PostgreSQL",
+            "rawSql": "SELECT ts, site_id, edge_id, alert_type as name, severity as val_text, message as source FROM system_alerts ORDER BY ts DESC LIMIT 20",
+            "format": "table"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "custom": {
+              "align": "left",
+              "displayMode": "auto"
+            }
+          }
+        }
+      }
+    ],
+    "time": {
+      "from": "now-24h",
+      "to": "now"
+    },
+    "timepicker": {},
+    "templating": {
+      "list": []
+    },
+    "annotations": {
+      "list": []
+    },
+    "refresh": "30s",
+    "schemaVersion": 38,
+    "version": 1,
+    "links": []
+}

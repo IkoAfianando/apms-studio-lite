@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 # Environment variables with defaults
 MQTT_HOST = os.getenv("MQTT_HOST", "emqx")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
-MQTT_TOPIC = os.getenv("MQTT_TOPIC", "apms/v1/+/+/+")
+MQTT_TOPIC = os.getenv("MQTT_TOPIC", "apms/v1/+/+/+")  # Subscribe to all subtopics
 PG_DSN = os.getenv("PG_DSN", "dbname=apms user=apms password=pgpass host=postgres")
 
 # Pydantic models for payload validation
@@ -36,6 +36,68 @@ class Payload(BaseModel):
     edge_id: str
     source: Optional[str] = "plc"
     metrics: List[Metric]
+
+# Enhanced models for new data types
+class MachineLog(BaseModel):
+    ts: str
+    site_id: str
+    edge_id: str
+    machine_id: str
+    log_level: str
+    message: str
+    component: Optional[str] = None
+    details: Optional[dict] = None
+
+class ProductionRate(BaseModel):
+    ts: str
+    site_id: str
+    edge_id: str
+    machine_id: str
+    production_rate: Optional[float] = None
+    efficiency_pct: Optional[float] = None
+    target_rate: Optional[float] = None
+    actual_rate: Optional[float] = None
+    downtime_minutes: Optional[int] = 0
+    cycle_time_seconds: Optional[int] = 50
+
+class InferenceReport(BaseModel):
+    ts: str
+    site_id: str
+    edge_id: str
+    model_name: str
+    inference_type: str
+    severity: str
+    confidence: Optional[float] = None
+    details: Optional[dict] = None
+
+class CameraStatus(BaseModel):
+    ts: str
+    site_id: str
+    edge_id: str
+    camera_id: str
+    status: str
+    fps: Optional[float] = None
+    resolution: Optional[str] = None
+
+class DowntimeEvent(BaseModel):
+    ts_start: str
+    ts_end: Optional[str] = None
+    site_id: str
+    edge_id: str
+    machine_id: str
+    reason_category: str
+    reason_details: Optional[str] = None
+    severity: Optional[str] = None
+    resolved: Optional[bool] = False
+
+class SystemAlert(BaseModel):
+    ts: str
+    site_id: str
+    edge_id: str
+    alert_type: str
+    severity: str
+    message: str
+    acknowledged: Optional[bool] = False
 
 # Global variables
 conn = None
@@ -78,20 +140,125 @@ def insert_metric(cur, ts, site, edge, source, m):
         (ts, site, edge, source, name, val_num, val_text, unit)
     )
 
+def insert_machine_log(cur, log_data):
+    cur.execute(
+        "INSERT INTO machine_logs(ts, site_id, edge_id, machine_id, log_level, message, component, details) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+        (dt.parse(log_data.ts), log_data.site_id, log_data.edge_id, log_data.machine_id,
+         log_data.log_level, log_data.message, log_data.component, json.dumps(log_data.details) if log_data.details else None)
+    )
+
+def insert_production_rate(cur, prod_data):
+    cur.execute(
+        "INSERT INTO production_rates(ts, site_id, edge_id, machine_id, production_rate, efficiency_pct, target_rate, actual_rate, downtime_minutes, cycle_time_seconds) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        (dt.parse(prod_data.ts), prod_data.site_id, prod_data.edge_id, prod_data.machine_id,
+         prod_data.production_rate, prod_data.efficiency_pct, prod_data.target_rate,
+         prod_data.actual_rate, prod_data.downtime_minutes, getattr(prod_data, 'cycle_time_seconds', 50))
+    )
+
+def insert_inference_report(cur, inf_data):
+    cur.execute(
+        "INSERT INTO inference_reports(ts, site_id, edge_id, model_name, inference_type, severity, confidence, details) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+        (dt.parse(inf_data.ts), inf_data.site_id, inf_data.edge_id, inf_data.model_name,
+         inf_data.inference_type, inf_data.severity, inf_data.confidence,
+         json.dumps(inf_data.details) if inf_data.details else None)
+    )
+
+def insert_camera_status(cur, cam_data):
+    cur.execute(
+        "INSERT INTO camera_status(ts, site_id, edge_id, camera_id, status, fps, resolution, last_seen) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+        (dt.parse(cam_data.ts), cam_data.site_id, cam_data.edge_id, cam_data.camera_id,
+         cam_data.status, cam_data.fps, cam_data.resolution, dt.parse(cam_data.ts))
+    )
+
+def insert_downtime_event(cur, down_data):
+    ts_end = dt.parse(down_data.ts_end) if down_data.ts_end else None
+    duration = None
+    if ts_end:
+        duration = int((ts_end - dt.parse(down_data.ts_start)).total_seconds() / 60)
+    cur.execute(
+        "INSERT INTO downtime_events(ts_start, ts_end, site_id, edge_id, machine_id, reason_category, reason_details, duration_minutes, severity, resolved) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        (dt.parse(down_data.ts_start), ts_end, down_data.site_id, down_data.edge_id,
+         down_data.machine_id, down_data.reason_category, down_data.reason_details,
+         duration, down_data.severity, down_data.resolved)
+    )
+
+def insert_system_alert(cur, alert_data):
+    cur.execute(
+        "INSERT INTO system_alerts(ts, site_id, edge_id, alert_type, severity, message, acknowledged) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+        (dt.parse(alert_data.ts), alert_data.site_id, alert_data.edge_id, alert_data.alert_type,
+         alert_data.severity, alert_data.message, alert_data.acknowledged)
+    )
+
 def on_message(client, userdata, msg):
     logger.info(f"Received message on {msg.topic}: {msg.payload[:200].decode('utf-8')}")
     try:
         payload_data = json.loads(msg.payload.decode("utf-8"))
-        payload = Payload(**payload_data)
-        ts = dt.parse(payload.ts)
-        site = payload.site_id
-        edge = payload.edge_id
-        source = payload.source
-        metrics = payload.metrics
-        with conn.cursor() as cur:
-            for m in metrics:
-                insert_metric(cur, ts, site, edge, source, m)
-        logger.info(f"Inserted {len(metrics)} metrics successfully")
+
+        # Determine data type based on topic structure or payload content
+        topic_parts = msg.topic.split('/')
+        data_type = topic_parts[-1] if len(topic_parts) > 3 else 'metrics'
+
+        if data_type == 'logs' or 'log_level' in payload_data:
+            # Machine logs
+            log_data = MachineLog(**payload_data)
+            with conn.cursor() as cur:
+                insert_machine_log(cur, log_data)
+            logger.info("Inserted machine log successfully")
+
+        elif data_type == 'production' or 'production_rate' in payload_data:
+            # Production rates
+            prod_data = ProductionRate(**payload_data)
+            with conn.cursor() as cur:
+                insert_production_rate(cur, prod_data)
+            logger.info("Inserted production rate successfully")
+
+        elif data_type == 'inference' or 'model_name' in payload_data:
+            # Inference reports
+            inf_data = InferenceReport(**payload_data)
+            with conn.cursor() as cur:
+                insert_inference_report(cur, inf_data)
+            logger.info("Inserted inference report successfully")
+
+        elif data_type == 'camera' or 'camera_id' in payload_data:
+            # Camera status
+            cam_data = CameraStatus(**payload_data)
+            with conn.cursor() as cur:
+                insert_camera_status(cur, cam_data)
+            logger.info("Inserted camera status successfully")
+
+        elif data_type == 'downtime' or 'ts_start' in payload_data:
+            # Downtime events
+            down_data = DowntimeEvent(**payload_data)
+            with conn.cursor() as cur:
+                insert_downtime_event(cur, down_data)
+            logger.info("Inserted downtime event successfully")
+
+        elif data_type == 'alerts' or 'alert_type' in payload_data:
+            # System alerts
+            alert_data = SystemAlert(**payload_data)
+            with conn.cursor() as cur:
+                insert_system_alert(cur, alert_data)
+            logger.info("Inserted system alert successfully")
+
+        else:
+            # Default: metrics payload
+            payload = Payload(**payload_data)
+            ts = dt.parse(payload.ts)
+            site = payload.site_id
+            edge = payload.edge_id
+            source = payload.source
+            metrics = payload.metrics
+            with conn.cursor() as cur:
+                for m in metrics:
+                    insert_metric(cur, ts, site, edge, source, m)
+            logger.info(f"Inserted {len(metrics)} metrics successfully")
+
     except ValidationError as e:
         logger.error(f"Payload validation error: {e}")
     except json.JSONDecodeError as e:

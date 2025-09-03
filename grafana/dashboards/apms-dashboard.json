@@ -1,214 +1,503 @@
 {
   "id": null,
-  "title": "APMS Studio Lite - Manufacturing Analytics Dashboard",
-  "tags": ["APMS", "Manufacturing", "IoT", "MQTT"],
+  "title": "APMS Studio Lite - Enhanced AI Operations Dashboard",
+  "tags": ["APMS", "AI", "Manufacturing", "IoT", "Vision", "Analytics"],
   "timezone": "UTC",
   "panels": [
-      {
-        "id": 1,
-        "title": "Cycle Time Trends",
-        "type": "timeseries",
-        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
-        "targets": [
-          {
-            "rawSql": "SELECT ts as time, val_num as value, name as metric FROM metrics_raw WHERE name = 'cycle_time_s' ORDER BY ts ASC LIMIT 1000",
-            "format": "time_series"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "unit": "s",
-            "color": {"mode": "palette-classic"}
-          }
-        },
-        "options": {
-          "tooltip": {"mode": "single"}
+    {
+      "id": 1,
+      "title": "AI Operations Overview",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(*) as total_inferences FROM inference_reports WHERE ts >= NOW() - INTERVAL '1 hour'",
+          "format": "table"
         }
-      },
-      {
-        "id": 2,
-        "title": "System Metrics Overview",
-        "type": "table",
-        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-        "targets": [
-          {
-            "rawSql": "SELECT ts, site_id, edge_id, source, name, val_num, val_text, unit FROM metrics_raw ORDER BY ts DESC LIMIT 50",
-            "format": "table"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "custom": {
-              "align": "left",
-              "displayMode": "auto"
-            }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "red", "value": 100}
+            ]
           }
         }
       },
-      {
-        "id": 3,
-        "title": "CPU Usage by Edge Device",
-        "type": "barchart",
-        "gridPos": {"h": 8, "w": 8, "x": 0, "y": 8},
-        "targets": [
-          {
-            "rawSql": "SELECT edge_id, AVG(val_num) as avg_cpu FROM metrics_raw WHERE name = 'cpu_usage_pct' AND ts >= NOW() - INTERVAL '1 hour' GROUP BY edge_id ORDER BY avg_cpu DESC",
-            "format": "table"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "unit": "percent",
-            "color": {"mode": "thresholds"}
-          }
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": "/.*/"
         }
-      },
-      {
-        "id": 4,
-        "title": "Memory Usage Trends",
-        "type": "timeseries",
-        "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8},
-        "targets": [
-          {
-            "rawSql": "SELECT ts as time, val_num as value, edge_id as series FROM metrics_raw WHERE name = 'memory_free_gb' ORDER BY ts ASC LIMIT 500",
-            "format": "time_series"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "unit": "GB",
-            "color": {"mode": "palette-classic"}
-          }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Active Cameras",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(*) as online_cameras FROM camera_status WHERE status = 'online' AND ts >= NOW() - INTERVAL '5 minutes'",
+          "format": "table"
         }
-      },
-      {
-        "id": 5,
-        "title": "Disk I/O Performance",
-        "type": "timeseries",
-        "gridPos": {"h": 8, "w": 8, "x": 16, "y": 8},
-        "targets": [
-          {
-            "rawSql": "SELECT ts as time, val_num as value, CONCAT(edge_id, ' - ', name) as series FROM metrics_raw WHERE name LIKE 'disk_%' ORDER BY ts ASC LIMIT 500",
-            "format": "time_series"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "unit": "MB/s",
-            "color": {"mode": "palette-classic"}
-          }
-        }
-      },
-      {
-        "id": 6,
-        "title": "Metrics Summary",
-        "type": "stat",
-        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 16},
-        "targets": [
-          {
-            "rawSql": "SELECT COUNT(*) as total_metrics FROM metrics_raw",
-            "format": "table"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {"color": "green", "value": null},
-                {"color": "red", "value": 80}
-              ]
-            }
-          }
-        },
-        "options": {
-          "reduceOptions": {
-            "values": false,
-            "calcs": ["lastNotNull"],
-            "fields": "/.*/"
-          }
-        }
-      },
-      {
-        "id": 7,
-        "title": "Active Edge Devices",
-        "type": "stat",
-        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 16},
-        "targets": [
-          {
-            "rawSql": "SELECT COUNT(DISTINCT edge_id) as active_devices FROM metrics_raw WHERE ts >= NOW() - INTERVAL '5 minutes'",
-            "format": "table"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {"color": "red", "value": null},
-                {"color": "green", "value": 1}
-              ]
-            }
-          }
-        }
-      },
-      {
-        "id": 8,
-        "title": "Data Ingestion Rate",
-        "type": "timeseries",
-        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
-        "targets": [
-          {
-            "rawSql": "SELECT DATE_TRUNC('minute', ts) as time, COUNT(*) as ingestion_rate FROM metrics_raw WHERE ts >= NOW() - INTERVAL '1 hour' GROUP BY DATE_TRUNC('minute', ts) ORDER BY time",
-            "format": "time_series"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "unit": "none",
-            "color": {"mode": "palette-classic"}
-          }
-        },
-        "options": {
-          "tooltip": {"mode": "single"}
-        }
-      },
-      {
-        "id": 9,
-        "title": "Recent Alerts & Status",
-        "type": "table",
-        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
-        "targets": [
-          {
-            "rawSql": "SELECT ts, site_id, edge_id, source, name, val_text, val_num FROM metrics_raw WHERE val_text IS NOT NULL OR (name LIKE '%status%' OR name LIKE '%alert%') ORDER BY ts DESC LIMIT 20",
-            "format": "table"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "custom": {
-              "align": "left",
-              "displayMode": "auto"
-            }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "green", "value": 10}
+            ]
           }
         }
       }
-    ],
-    "time": {
-      "from": "now-1h",
-      "to": "now"
     },
-    "timepicker": {},
-    "templating": {
-      "list": []
+    {
+      "id": 3,
+      "title": "System Health Score",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "targets": [
+        {
+          "rawSql": "SELECT ROUND(AVG(efficiency_pct), 1) as avg_efficiency FROM production_rates WHERE ts >= NOW() - INTERVAL '1 hour'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "orange", "value": 85},
+              {"color": "green", "value": 95}
+            ]
+          }
+        }
+      }
     },
-    "annotations": {
-      "list": []
+    {
+      "id": 4,
+      "title": "Critical Alerts",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(*) as critical_alerts FROM system_alerts WHERE severity = 'critical' AND ts >= NOW() - INTERVAL '1 hour'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "red", "value": 1}
+            ]
+          }
+        }
+      }
     },
-    "refresh": "30s",
-    "schemaVersion": 38,
-    "version": 1,
-    "links": []
+    {
+      "id": 5,
+      "title": "Production Performance by Machine",
+      "type": "barchart",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "targets": [
+        {
+          "rawSql": "SELECT machine_id, ROUND(AVG(production_rate), 1) as avg_rate, ROUND(AVG(efficiency_pct), 1) as avg_efficiency FROM production_rates WHERE ts >= NOW() - INTERVAL '1 hour' GROUP BY machine_id ORDER BY avg_rate DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {"mode": "thresholds"}
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "avg_efficiency"},
+            "properties": [
+              {"id": "custom.axisPlacement", "value": "right"}
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "tooltip": {"mode": "single"}
+      }
+    },
+    {
+      "id": 6,
+      "title": "AI Model Performance",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "targets": [
+        {
+          "rawSql": "SELECT ts as time, confidence as value, model_name as series FROM inference_reports WHERE ts >= NOW() - INTERVAL '1 hour' ORDER BY ts ASC",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "options": {
+        "tooltip": {"mode": "single"}
+      }
+    },
+    {
+      "id": 7,
+      "title": "Inference Types Distribution",
+      "type": "piechart",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 12},
+      "targets": [
+        {
+          "rawSql": "SELECT inference_type, COUNT(*) as count FROM inference_reports WHERE ts >= NOW() - INTERVAL '1 hour' GROUP BY inference_type",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "options": {
+        "tooltip": {"mode": "single"}
+      }
+    },
+    {
+      "id": 8,
+      "title": "Camera Status Overview",
+      "type": "table",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 12},
+      "targets": [
+        {
+          "rawSql": "SELECT camera_id, status, fps, resolution, EXTRACT(EPOCH FROM (NOW() - last_seen))/60 as minutes_since_last_seen FROM camera_status ORDER BY last_seen DESC LIMIT 10",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "displayMode": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "status"},
+            "properties": [
+              {"id": "mappings", "value": [
+                {"options": {"online": {"color": "green", "index": 0}, "offline": {"color": "red", "index": 1}, "maintenance": {"color": "orange", "index": 2}}, "type": "value"}
+              ]}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "title": "Downtime Analysis",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 12},
+      "targets": [
+        {
+          "rawSql": "SELECT ts_start as time, duration_minutes as value, reason_category as series FROM downtime_events WHERE resolved = true AND ts_start >= NOW() - INTERVAL '24 hours' ORDER BY ts_start ASC",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "minutes",
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "options": {
+        "tooltip": {"mode": "single"}
+      }
+    },
+    {
+      "id": 10,
+      "title": "Machine Logs",
+      "type": "logs",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+      "targets": [
+        {
+          "rawSql": "SELECT ts, log_level, message, component, machine_id FROM machine_logs WHERE ts >= NOW() - INTERVAL '1 hour' ORDER BY ts DESC LIMIT 50",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 11,
+      "title": "System Alerts",
+      "type": "table",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20},
+      "targets": [
+        {
+          "rawSql": "SELECT ts, alert_type, severity, message, acknowledged FROM system_alerts WHERE ts >= NOW() - INTERVAL '1 hour' ORDER BY ts DESC LIMIT 20",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "displayMode": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "severity"},
+            "properties": [
+              {"id": "mappings", "value": [
+                {"options": {"info": {"color": "blue", "index": 0}, "warning": {"color": "orange", "index": 1}, "error": {"color": "red", "index": 2}, "critical": {"color": "darkred", "index": 3}}, "type": "value"}
+              ]}
+            ]
+          },
+          {
+            "matcher": {"id": "byName", "options": "acknowledged"},
+            "properties": [
+              {"id": "mappings", "value": [
+                {"options": {"true": {"text": "✓", "color": "green", "index": 0}, "false": {"text": "✗", "color": "red", "index": 1}}, "type": "value"}
+              ]}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "title": "Efficiency Trends",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 28},
+      "targets": [
+        {
+          "rawSql": "SELECT ts as time, efficiency_pct as value, machine_id as series FROM production_rates WHERE ts >= NOW() - INTERVAL '24 hours' ORDER BY ts ASC",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "options": {
+        "tooltip": {"mode": "single"}
+      }
+    },
+    {
+      "id": 13,
+      "title": "AI Model Usage",
+      "type": "barchart",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 28},
+      "targets": [
+        {
+          "rawSql": "SELECT model_name, COUNT(*) as usage_count FROM inference_reports WHERE ts >= NOW() - INTERVAL '24 hours' GROUP BY model_name ORDER BY usage_count DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "tooltip": {"mode": "single"}
+      }
+    },
+    {
+      "id": 14,
+      "title": "Production Summary",
+      "type": "table",
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 36},
+      "targets": [
+        {
+          "rawSql": "SELECT machine_id, ROUND(AVG(production_rate), 1) as avg_production_rate, ROUND(AVG(efficiency_pct), 1) as avg_efficiency, ROUND(AVG(downtime_minutes), 1) as avg_downtime, COUNT(*) as total_readings FROM production_rates WHERE ts >= NOW() - INTERVAL '24 hours' GROUP BY machine_id ORDER BY avg_production_rate DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "displayMode": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "avg_production_rate"},
+            "properties": [
+              {"id": "unit", "value": "percent"},
+              {"id": "custom.displayMode", "value": "color-background"},
+              {"id": "thresholds", "value": {
+                "mode": "absolute",
+                "steps": [
+                  {"color": "red", "value": null},
+                  {"color": "orange", "value": 85},
+                  {"color": "green", "value": 95}
+                ]
+              }}
+            ]
+          },
+          {
+            "matcher": {"id": "byName", "options": "avg_efficiency"},
+            "properties": [
+              {"id": "unit", "value": "percent"},
+              {"id": "custom.displayMode", "value": "color-background"},
+              {"id": "thresholds", "value": {
+                "mode": "absolute",
+                "steps": [
+                  {"color": "red", "value": null},
+                  {"color": "orange", "value": 85},
+                  {"color": "green", "value": 95}
+                ]
+              }}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "title": "AI Model Performance Summary",
+      "type": "table",
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 36},
+      "targets": [
+        {
+          "rawSql": "SELECT model_name, inference_type, ROUND(AVG(confidence), 3) as avg_confidence, COUNT(*) as total_inferences, COUNT(CASE WHEN severity = 'Critical' THEN 1 END) as critical_detections FROM inference_reports WHERE ts >= NOW() - INTERVAL '24 hours' GROUP BY model_name, inference_type ORDER BY total_inferences DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "displayMode": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "avg_confidence"},
+            "properties": [
+              {"id": "unit", "value": "percentunit"},
+              {"id": "custom.displayMode", "value": "color-background"},
+              {"id": "thresholds", "value": {
+                "mode": "absolute",
+                "steps": [
+                  {"color": "red", "value": null},
+                  {"color": "orange", "value": 0.7},
+                  {"color": "green", "value": 0.9}
+                ]
+              }}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "title": "Downtime Root Cause Analysis",
+      "type": "piechart",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 42},
+      "targets": [
+        {
+          "rawSql": "SELECT reason_category, SUM(duration_minutes) as total_downtime FROM downtime_events WHERE resolved = true AND ts_start >= NOW() - INTERVAL '7 days' GROUP BY reason_category ORDER BY total_downtime DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "minutes",
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "options": {
+        "tooltip": {"mode": "single"}
+      }
+    },
+    {
+      "id": 17,
+      "title": "Alert Trends",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 42},
+      "targets": [
+        {
+          "rawSql": "SELECT DATE_TRUNC('hour', ts) as time, COUNT(*) as alert_count, severity as series FROM system_alerts WHERE ts >= NOW() - INTERVAL '24 hours' GROUP BY DATE_TRUNC('hour', ts), severity ORDER BY time",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "options": {
+        "tooltip": {"mode": "single"}
+      }
+    },
+    {
+      "id": 18,
+      "title": "Camera Performance",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 42},
+      "targets": [
+        {
+          "rawSql": "SELECT ts as time, fps as value, camera_id as series FROM camera_status WHERE status = 'online' AND ts >= NOW() - INTERVAL '1 hour' ORDER BY ts ASC",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "fps",
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "options": {
+        "tooltip": {"mode": "single"}
+      }
+    }
+  ],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "refresh": "30s",
+  "schemaVersion": 38,
+  "version": 1,
+  "links": []
 }

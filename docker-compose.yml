@@ -14,6 +14,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./sql/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+      - ./migrations/0001_initial.sql:/docker-entrypoint-initdb.d/01-initial.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U apms -d apms"]
       interval: 5s
@@ -33,6 +34,22 @@ services:
         condition: service_started
     healthcheck:
       test: ["CMD", "python", "-c", "import psycopg2; psycopg2.connect('dbname=apms user=apms password=pgpass host=postgres')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  api:
+    build: .
+    container_name: ls_api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -58,6 +75,24 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+
+  seeder:
+    build:
+      context: .
+      dockerfile: ./seeder/Dockerfile
+    container_name: ls_seeder
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ingestor:
+        condition: service_started
+      emqx:
+        condition: service_started
+    profiles:
+      - seeder
+    command: ["python", "seeder.py"]
 
 volumes:
   pgdata:
