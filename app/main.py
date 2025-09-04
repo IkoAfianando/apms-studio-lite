@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db.database import get_db
-from app.api.routers import machines, events, incidents, dashboards, ai, etl, ingest, cameras
+from app.api.routers import machines, events, incidents, dashboards, ai, etl, ingest, cameras, mongodb
 
 
 app = FastAPI(title=settings.app_name)
@@ -22,3 +22,4 @@ app.include_router(ai.router)
 app.include_router(etl.router)
 app.include_router(ingest.router)
 app.include_router(cameras.router)
+app.include_router(mongodb.router)

@@ -1,0 +1,13 @@
+apiVersion: 1
+
+datasources:
+  - name: APMS_Prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    access: proxy
+    isDefault: false
+    jsonData:
+      httpMethod: GET
+      queryTimeout: 60s
+      timeInterval: 30s
+    editable: true

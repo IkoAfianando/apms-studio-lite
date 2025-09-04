@@ -1,0 +1,532 @@
+{
+  "id": null,
+  "uid": "apms-mongodb",
+  "title": "APMS Studio Lite - MongoDB Operations Dashboard",
+  "tags": ["APMS", "MongoDB", "Logs", "Operations", "NoSQL"],
+  "timezone": "UTC",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "datasource": "APMS_MongoDB",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Total Log Entries",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "datasource": "APMS_MongoDB",
+      "targets": [
+        {
+          "collection": "machine_logs",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$count": "total"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 1000},
+              {"color": "red", "value": 5000}
+            ]
+          },
+          "unit": "short",
+          "displayName": "Total Entries"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Error Rate",
+      "type": "gauge",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "datasource": "APMS_MongoDB",
+      "targets": [
+        {
+          "collection": "system_logs",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$match": {
+                "level": "ERROR"
+              }
+            },
+            {
+              "$count": "errors"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": 0},
+              {"color": "yellow", "value": 10},
+              {"color": "red", "value": 50}
+            ]
+          },
+          "unit": "short",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Active Alerts",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "datasource": "APMS_MongoDB",
+      "targets": [
+        {
+          "collection": "alerts",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$match": {
+                "status": "active"
+              }
+            },
+            {
+              "$count": "active_alerts"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 5},
+              {"color": "red", "value": 15}
+            ]
+          },
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Collections Size",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "datasource": "APMS_MongoDB",
+      "targets": [
+        {
+          "collection": "machine_logs",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$group": {
+                "_id": null,
+                "totalSize": {"$sum": {"$bsonSize": "$$ROOT"}}
+              }
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "unit": "bytes",
+          "displayName": "DB Size"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Machine Logs by Level",
+      "type": "table",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "datasource": "APMS_MongoDB",
+      "targets": [
+        {
+          "collection": "machine_logs",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$match": {
+                "timestamp": {
+                  "$gte": {"$date": "$__timeFrom()"},
+                  "$lte": {"$date": "$__timeTo()"}
+                }
+              }
+            },
+            {
+              "$group": {
+                "_id": {
+                  "machine_id": "$machine_id",
+                  "level": "$level"
+                },
+                "count": {"$sum": 1},
+                "latest": {"$max": "$timestamp"}
+              }
+            },
+            {
+              "$project": {
+                "Machine": "$_id.machine_id",
+                "Level": "$_id.level",
+                "Count": "$count",
+                "Latest": "$latest",
+                "_id": 0
+              }
+            },
+            {
+              "$sort": {"Count": -1}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "System Performance Metrics",
+      "type": "table",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "datasource": "APMS_MongoDB",
+      "targets": [
+        {
+          "collection": "performance_logs",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$match": {
+                "timestamp": {
+                  "$gte": {"$date": "$__timeFrom()"},
+                  "$lte": {"$date": "$__timeTo()"}
+                }
+              }
+            },
+            {
+              "$group": {
+                "_id": "$metric_name",
+                "avg_value": {"$avg": "$value"},
+                "max_value": {"$max": "$value"},
+                "min_value": {"$min": "$value"},
+                "count": {"$sum": 1}
+              }
+            },
+            {
+              "$project": {
+                "Metric": "$_id",
+                "Average": {"$round": ["$avg_value", 2]},
+                "Maximum": {"$round": ["$max_value", 2]},
+                "Minimum": {"$round": ["$min_value", 2]},
+                "Samples": "$count",
+                "_id": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Sensor Readings Timeline",
+      "type": "graph",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+      "datasource": "APMS_MongoDB",
+      "targets": [
+        {
+          "collection": "sensor_readings",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$match": {
+                "timestamp": {
+                  "$gte": {"$date": "$__timeFrom()"},
+                  "$lte": {"$date": "$__timeTo()"}
+                }
+              }
+            },
+            {
+              "$group": {
+                "_id": {
+                  "sensor_id": "$sensor_id",
+                  "hour": {
+                    "$dateToString": {
+                      "format": "%Y-%m-%d %H:00:00",
+                      "date": "$timestamp"
+                    }
+                  }
+                },
+                "avg_value": {"$avg": "$value"},
+                "timestamp": {"$first": "$timestamp"}
+              }
+            },
+            {
+              "$sort": {"timestamp": 1}
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"}
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Alert Severity Distribution",
+      "type": "piechart",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+      "datasource": "APMS_MongoDB",
+      "targets": [
+        {
+          "collection": "alerts",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$match": {
+                "timestamp": {
+                  "$gte": {"$date": "$__timeFrom()"},
+                  "$lte": {"$date": "$__timeTo()"}
+                }
+              }
+            },
+            {
+              "$group": {
+                "_id": "$severity",
+                "count": {"$sum": 1}
+              }
+            },
+            {
+              "$project": {
+                "Severity": "$_id",
+                "Count": "$count",
+                "_id": 0
+              }
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"}
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Recent Machine Logs",
+      "type": "table",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+      "datasource": "APMS_MongoDB",
+      "targets": [
+        {
+          "collection": "machine_logs",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$match": {
+                "timestamp": {
+                  "$gte": {"$date": "$__timeFrom()"},
+                  "$lte": {"$date": "$__timeTo()"}
+                }
+              }
+            },
+            {
+              "$sort": {"timestamp": -1}
+            },
+            {
+              "$limit": 20
+            },
+            {
+              "$project": {
+                "Timestamp": {
+                  "$dateToString": {
+                    "format": "%Y-%m-%d %H:%M:%S",
+                    "date": "$timestamp"
+                  }
+                },
+                "Machine": "$machine_id",
+                "Level": "$level",
+                "Message": "$message",
+                "Component": "$component",
+                "_id": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Maintenance Activities",
+      "type": "table",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20},
+      "datasource": "APMS_MongoDB",
+      "targets": [
+        {
+          "collection": "maintenance_logs",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$match": {
+                "timestamp": {
+                  "$gte": {"$date": "$__timeFrom()"},
+                  "$lte": {"$date": "$__timeTo()"}
+                }
+              }
+            },
+            {
+              "$sort": {"timestamp": -1}
+            },
+            {
+              "$limit": 15
+            },
+            {
+              "$project": {
+                "Date": {
+                  "$dateToString": {
+                    "format": "%Y-%m-%d",
+                    "date": "$timestamp"
+                  }
+                },
+                "Machine": "$machine_id",
+                "Type": "$maintenance_type",
+                "Status": "$status",
+                "Technician": "$technician",
+                "Duration": "$duration_minutes",
+                "_id": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Database Operations Log",
+      "type": "logs",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 28},
+      "datasource": "APMS_MongoDB",
+      "targets": [
+        {
+          "collection": "system_logs",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$match": {
+                "timestamp": {
+                  "$gte": {"$date": "$__timeFrom()"},
+                  "$lte": {"$date": "$__timeTo()"}
+                }
+              }
+            },
+            {
+              "$sort": {"timestamp": -1}
+            },
+            {
+              "$limit": 100
+            },
+            {
+              "$project": {
+                "timestamp": 1,
+                "level": 1,
+                "service": 1,
+                "message": 1,
+                "details": 1
+              }
+            }
+          ]
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "sortOrder": "Descending"
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "machine_id",
+        "type": "query",
+        "datasource": "APMS_MongoDB",
+        "query": {
+          "collection": "machine_logs",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$group": {
+                "_id": "$machine_id"
+              }
+            },
+            {
+              "$sort": {"_id": 1}
+            }
+          ]
+        },
+        "multi": true,
+        "includeAll": true
+      },
+      {
+        "name": "log_level",
+        "type": "custom",
+        "options": [
+          {"text": "All", "value": "$__all", "selected": true},
+          {"text": "INFO", "value": "INFO"},
+          {"text": "WARN", "value": "WARN"},
+          {"text": "ERROR", "value": "ERROR"},
+          {"text": "DEBUG", "value": "DEBUG"}
+        ],
+        "multi": true,
+        "includeAll": true
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "Critical Alerts",
+        "datasource": "APMS_MongoDB",
+        "enable": true,
+        "hide": false,
+        "iconColor": "red",
+        "query": {
+          "collection": "alerts",
+          "type": "aggregate",
+          "aggregate": [
+            {
+              "$match": {
+                "severity": "CRITICAL",
+                "timestamp": {
+                  "$gte": {"$date": "$__timeFrom()"},
+                  "$lte": {"$date": "$__timeTo()"}
+                }
+              }
+            },
+            {
+              "$project": {
+                "time": "$timestamp",
+                "title": "$alert_type",
+                "text": "$message",
+                "tags": ["critical", "alert"]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "schemaVersion": 30,
+  "version": 1
+}

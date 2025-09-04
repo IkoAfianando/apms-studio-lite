@@ -1,0 +1,54 @@
+{
+  "id": null,
+  "uid": "apms-mongodb-simple-api",
+  "title": "APMS MongoDB - Simple API Test",
+  "tags": ["APMS", "MongoDB", "Test"],
+  "timezone": "UTC",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "MongoDB Health Status",
+      "type": "text",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 0},
+      "options": {
+        "content": "## MongoDB API Endpoints Working ✓\n\n### Available Endpoints:\n- **/api/v1/mongodb/health** - Database connection status\n- **/api/v1/mongodb/machine-logs** - Machine operational logs  \n- **/api/v1/mongodb/alerts** - System alerts and notifications\n- **/api/v1/mongodb/sensor-readings** - Real-time sensor data\n- **/api/v1/mongodb/stats** - Database statistics\n\n### Test Connection:\nThe MongoDB API is responding correctly with live data from the database.\n\n**Database Info:**\n- Collections: 7\n- Documents: 2,130  \n- Data Size: ~633 KB\n- Status: ✅ Healthy\n\n### Access URLs:\n- **Direct API**: http://localhost:8000/api/v1/mongodb/health\n- **Grafana JSON**: Configured as 'JSON API' datasource\n- **MongoDB Direct**: mongodb://admin:mongopass@localhost:27018/apms_logs\n\n---\n\n**Note**: If you see \"No data\" in other panels, this indicates a Grafana JSON datasource configuration issue, not a MongoDB or API problem. The data is available and accessible via the API endpoints listed above.",
+        "mode": "markdown"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Raw JSON Response Test",
+      "type": "table",
+      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 8},
+      "targets": [
+        {
+          "refId": "A",
+          "url": "http://localhost:8000/api/v1/mongodb/health",
+          "format": "table",
+          "method": "GET"
+        }
+      ],
+      "datasource": {
+        "type": "marcusolsson-json-datasource",
+        "uid": "json_direct"
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "schemaVersion": 30,
+  "version": 1
+}

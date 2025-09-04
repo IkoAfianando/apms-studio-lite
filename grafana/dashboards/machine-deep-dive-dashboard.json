@@ -1,0 +1,267 @@
+{
+  "id": null,
+  "title": "APMS Studio Lite - Machine Deep Dive Dashboard",
+  "tags": ["APMS", "Machine", "Deep Dive", "Manufacturing", "IoT"],
+  "timezone": "UTC",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Machine Status Overview",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(DISTINCT edge_id) as active_machines FROM metrics_raw WHERE ts >= NOW() - INTERVAL '5 minutes'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 1},
+              {"color": "green", "value": 5}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Temperature by Machine",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "targets": [
+        {
+          "rawSql": "SELECT ts as time, edge_id as machine_id, val_num as temperature FROM metrics_raw WHERE name = 'temperature_c' AND ts >= $__timeFrom() AND ts <= $__timeTo() ORDER BY ts",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "unit": "celsius",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Vibration Levels",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "targets": [
+        {
+          "rawSql": "SELECT ts as time, edge_id as machine_id, val_num as vibration FROM metrics_raw WHERE name = 'vibration_mm_s' AND ts >= $__timeFrom() AND ts <= $__timeTo() ORDER BY ts",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "unit": "short",
+          "min": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Machine Efficiency",
+      "type": "bargauge",
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 12},
+      "targets": [
+        {
+          "rawSql": "SELECT machine_id, AVG(efficiency_pct) as avg_efficiency FROM production_rates WHERE ts >= NOW() - INTERVAL '1 hour' GROUP BY machine_id",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 50},
+              {"color": "green", "value": 80}
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Alert History",
+      "type": "table",
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 12},
+      "targets": [
+        {
+          "rawSql": "SELECT ts, edge_id as machine_id, alert_type, message FROM system_alerts WHERE ts >= NOW() - INTERVAL '24 hours' ORDER BY ts DESC LIMIT 20",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"}
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Production Count",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "targets": [
+        {
+          "rawSql": "SELECT SUM(actual_rate) as total_production FROM production_rates WHERE ts >= NOW() - INTERVAL '1 hour'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "steps": [
+              {"color": "green", "value": null}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Quality Score",
+      "type": "gauge",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "targets": [
+        {
+          "rawSql": "SELECT AVG(confidence) * 100 as avg_quality FROM inference_reports WHERE ts >= NOW() - INTERVAL '1 hour'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 70},
+              {"color": "green", "value": 90}
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Energy Consumption",
+      "type": "timeseries",
+      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 18},
+      "targets": [
+        {
+          "rawSql": "SELECT ts as time, edge_id as machine_id, val_num as power_consumption FROM metrics_raw WHERE name = 'power_consumption_kw' AND ts >= $__timeFrom() AND ts <= $__timeTo() ORDER BY ts",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "unit": "watt"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Machine Timer Performance",
+      "type": "table",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 24},
+      "targets": [
+        {
+          "rawSql": "SELECT machine_id as \"Machine\", machine_type as \"Type\", status as \"Status\", units_produced as \"Units\", ROUND(tons_produced, 2) as \"Tons\", ROUND(attainment_pct, 1) as \"Attainment %\", ROUND(health_score_pct, 1) as \"Health %\" FROM machine_timers WHERE ts >= NOW() - INTERVAL '1 hour' ORDER BY attainment_pct DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "displayMode": "table"
+          }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Environmental Conditions",
+      "type": "timeseries",
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 32},
+      "targets": [
+        {
+          "rawSql": "SELECT ts as time, location, humidity_pct as humidity FROM environmental_sensors WHERE ts >= $__timeFrom() AND ts <= $__timeTo() ORDER BY ts",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "unit": "percent"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Quality Metrics Detail",
+      "type": "timeseries", 
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 32},
+      "targets": [
+        {
+          "rawSql": "SELECT ts as time, machine_id, quality_score FROM machine_quality_metrics WHERE ts >= $__timeFrom() AND ts <= $__timeTo() ORDER BY ts",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "unit": "percent"
+        }
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "machine",
+        "type": "query",
+        "query": "SELECT DISTINCT edge_id as machine_id FROM metrics_raw UNION SELECT DISTINCT machine_id FROM machine_timers ORDER BY machine_id",
+        "multi": true,
+        "includeAll": true
+      },
+      {
+        "name": "site",
+        "type": "query",
+        "query": "SELECT DISTINCT site_id FROM machine_timers ORDER BY site_id",
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "schemaVersion": 30,
+  "version": 1,
+  "links": []
+}

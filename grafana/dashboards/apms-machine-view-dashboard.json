@@ -1,0 +1,257 @@
+{
+  "id": null,
+  "uid": "apms-machine-view",
+  "title": "APMS Studio Lite - Machine View Dashboard",
+  "tags": ["APMS", "Machine View", "Performance", "AI Operations", "Manufacturing"],
+  "timezone": "UTC",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "datasource": "APMS_PostgreSQL",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Machine Performance Overview",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "datasource": "APMS_PostgreSQL",
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(DISTINCT machine_id) as active_machines FROM machine_timers WHERE status = 'Running' AND ts >= NOW() - INTERVAL '5 minutes'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 1},
+              {"color": "green", "value": 5}
+            ]
+          },
+          "unit": "short",
+          "displayName": "Active Machines"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Overall Efficiency",
+      "type": "gauge",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "datasource": "APMS_PostgreSQL",
+      "targets": [
+        {
+          "rawSql": "SELECT AVG(attainment_pct) as avg_efficiency FROM machine_timers WHERE ts >= NOW() - INTERVAL '1 hour' AND status = 'Running'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": 0},
+              {"color": "yellow", "value": 70},
+              {"color": "green", "value": 85}
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "AI Quality Score",
+      "type": "gauge", 
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "datasource": "APMS_PostgreSQL",
+      "targets": [
+        {
+          "rawSql": "SELECT AVG(accuracy_pct) as avg_accuracy FROM machine_quality_metrics WHERE ts >= NOW() - INTERVAL '1 hour'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute", 
+            "steps": [
+              {"color": "red", "value": 0},
+              {"color": "yellow", "value": 40},
+              {"color": "green", "value": 50}
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "displayName": "Accuracy %"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Production Rate",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "datasource": "APMS_PostgreSQL",
+      "targets": [
+        {
+          "rawSql": "SELECT SUM(units_produced) as total_units FROM machine_timers WHERE ts >= NOW() - INTERVAL '1 hour'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 100},
+              {"color": "green", "value": 500}
+            ]
+          },
+          "unit": "short",
+          "displayName": "Units/Hour"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Machine Health Status",
+      "type": "table",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "datasource": "APMS_PostgreSQL",
+      "targets": [
+        {
+          "rawSql": "SELECT machine_id as \"Machine\", machine_type as \"Type\", status as \"Status\", units_produced as \"Units\", ROUND(tons_produced,1) as \"Tons\", ROUND(attainment_pct, 1) as \"Attainment %\", ROUND(temperature_c, 1) as \"Temp °C\", ROUND(health_score_pct, 1) as \"Health %\" FROM machine_timers WHERE ts >= NOW() - INTERVAL '30 minutes' ORDER BY ts DESC LIMIT 10",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Environmental Monitoring",
+      "type": "table",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "datasource": "APMS_PostgreSQL",
+      "targets": [
+        {
+          "rawSql": "SELECT sensor_id as \"Sensor\", location as \"Location\", ROUND(humidity_pct, 1) as \"Humidity %\", moisture_condition as \"Condition\", ROUND(dew_point_c, 1) as \"Dew Point °C\" FROM environmental_sensors WHERE ts >= NOW() - INTERVAL '2 hours' ORDER BY ts DESC LIMIT 6",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Machine Performance Metrics",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+      "datasource": "APMS_PostgreSQL",
+      "targets": [
+        {
+          "rawSql": "SELECT ts as time, machine_id, accuracy_pct as accuracy FROM machine_quality_metrics WHERE ts >= $__timeFrom() AND ts <= $__timeTo() ORDER BY ts",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "unit": "percent"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Processing Time & Frame Rate",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+      "datasource": "APMS_PostgreSQL",
+      "targets": [
+        {
+          "rawSql": "SELECT ts as time, machine_id, processing_time_ms FROM machine_quality_metrics WHERE ts >= $__timeFrom() AND ts <= $__timeTo() ORDER BY ts",
+          "format": "time_series"
+        },
+        {
+          "rawSql": "SELECT ts as time, machine_id, frame_rate_fps FROM machine_quality_metrics WHERE ts >= $__timeFrom() AND ts <= $__timeTo() ORDER BY ts",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"}
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Material Inventory Status",
+      "type": "table",
+      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 20},
+      "datasource": "APMS_PostgreSQL",
+      "targets": [
+        {
+          "rawSql": "SELECT material_code as \"Material\", current_stock as \"Stock\", stock_unit as \"Unit\", condition as \"Condition\", aging_days as \"Aging (days)\", reorder_point as \"Reorder Pt.\", COALESCE(alert_level, '') as \"Alert\" FROM material_inventory ORDER BY current_stock DESC",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Live Activity Log",
+      "type": "table", 
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 26},
+      "datasource": "APMS_PostgreSQL",
+      "targets": [
+        {
+          "rawSql": "SELECT TO_CHAR(ts, 'MM-DD HH24:MI') as \"Time\", log_level as \"Level\", machine_id as \"Machine\", event_name as \"Event\" FROM live_activity_log WHERE ts >= NOW() - INTERVAL '2 hours' ORDER BY ts DESC LIMIT 12",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Performance Alerts",
+      "type": "table",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 26},
+      "datasource": "APMS_PostgreSQL",
+      "targets": [
+        {
+          "rawSql": "SELECT machine_id as \"Machine\", machine_part as \"Part\", issue as \"Issue\", severity as \"Severity\", timeline as \"Timeline\", status as \"Status\" FROM performance_alerts ORDER BY priority_score DESC LIMIT 8",
+          "format": "table"
+        }
+      ]
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "site",
+        "type": "query",
+        "datasource": "APMS_PostgreSQL",
+        "query": "SELECT DISTINCT site_id FROM machine_timers ORDER BY site_id",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "value": "Gunter",
+          "text": "Gunter"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "schemaVersion": 30,
+  "version": 1
+}

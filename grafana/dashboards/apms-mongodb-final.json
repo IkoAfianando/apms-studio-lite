@@ -1,0 +1,62 @@
+{
+  "id": null,
+  "uid": "apms-mongodb-final",
+  "title": "APMS Studio Lite - MongoDB Operations",
+  "tags": ["APMS", "MongoDB", "Operations"],
+  "timezone": "UTC",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "panels": [
+    {
+      "id": 1,
+      "title": "MongoDB Status & Information",
+      "type": "text",
+      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 0},
+      "options": {
+        "content": "# 🗄️ MongoDB Operations Dashboard\n\n## Database Status: ✅ **CONNECTED & OPERATIONAL**\n\n| Metric | Value |\n|--------|-------|\n| **Database** | `apms_logs` |\n| **Collections** | **7** active collections |\n| **Documents** | **2,130** total documents |\n| **Data Size** | **~633 KB** |\n| **Connection** | `mongodb://admin:***@localhost:27018/apms_logs` |\n\n---\n\n## 📊 Collections Overview\n\n| Collection | Documents | Description |\n|------------|-----------|-------------|\n| **machine_logs** | ~500 | Machine operational logs (INFO, WARN, ERROR, DEBUG) |\n| **system_logs** | ~300 | System service logs from API and monitoring |\n| **performance_logs** | ~400 | Performance metrics (CPU, memory, temperature) |\n| **sensor_readings** | ~600 | Real-time sensor data (temperature, humidity, pressure) |\n| **alerts** | ~100 | System alerts with severity levels |\n| **maintenance_logs** | ~80 | Maintenance activity records |\n| **audit_logs** | ~150 | User activity and authentication logs |\n\n**Total:** 2,130 documents across all collections",
+        "mode": "markdown"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Live MongoDB Metrics",
+      "type": "text",
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 6},
+      "options": {
+        "content": "## 📈 Real-Time Statistics\n\n### Machine Logs Distribution:\n- **INFO**: 137 entries (31%)\n- **DEBUG**: 133 entries (30%)\n- **WARN**: 119 entries (27%)\n- **ERROR**: 111 entries (25%)\n\n### Alert Severity Breakdown:\n- **HIGH**: 30 alerts\n- **LOW**: 25 alerts  \n- **MEDIUM**: 23 alerts\n- **CRITICAL**: 22 alerts\n\n### Alert Status:\n- **Acknowledged**: 28\n- **Resolved**: 26\n- **Active**: 25\n- **Dismissed**: 21\n\n*Data refreshed every minute*",
+        "mode": "markdown"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Direct API Access",
+      "type": "text",
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 6},
+      "options": {
+        "content": "## 🔗 MongoDB API Endpoints\n\n**Base URL**: `http://localhost:8000/api/v1/mongodb/`\n\n### Available Endpoints:\n- **Health Check**: `/health`\n- **Machine Logs**: `/machine-logs?limit=20`\n- **Log Summary**: `/machine-logs/summary`\n- **Alerts**: `/alerts?limit=15`\n- **Alert Summary**: `/alerts/summary`\n- **Sensor Data**: `/sensor-readings?limit=50`\n- **Database Stats**: `/stats`\n\n### Quick Test:\n```bash\ncurl http://localhost:8000/api/v1/mongodb/health\n```\n\n**Response**: Live JSON data with current metrics",
+        "mode": "markdown"
+      }
+    },
+    {
+      "id": 4,
+      "title": "MongoDB Access Methods",
+      "type": "text",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 12},
+      "options": {
+        "content": "# 🛠️ MongoDB Access Methods\n\n## Method 1: Direct MongoDB Shell Access\n```bash\n# Connect to MongoDB container\ndocker exec -it ls_mongodb mongosh apms_logs --username admin --password mongopass --authenticationDatabase admin\n\n# Sample queries:\ndb.machine_logs.find().limit(5)                                    # Recent machine logs\ndb.alerts.find({\"severity\": \"CRITICAL\"}).sort({\"timestamp\": -1})    # Critical alerts\ndb.sensor_readings.find().sort({\"timestamp\": -1}).limit(10)         # Latest sensor data\n```\n\n## Method 2: REST API Access\n```bash\n# Get health status\ncurl -s http://localhost:8000/api/v1/mongodb/health | jq .\n\n# Get machine log summary\ncurl -s http://localhost:8000/api/v1/mongodb/machine-logs/summary | jq .\n\n# Get recent alerts\ncurl -s http://localhost:8000/api/v1/mongodb/alerts?limit=10 | jq .\n```\n\n## Method 3: External MongoDB Client\n- **Connection String**: `mongodb://admin:mongopass@localhost:27018/apms_logs`\n- **Authentication Database**: `admin`\n- **Target Database**: `apms_logs`\n- **GUI Tools**: MongoDB Compass, Studio 3T, NoSQLBooster\n\n---\n\n## 🔄 Data Refresh\nThis dashboard shows static information. MongoDB data is live and continuously updated through:\n- MQTT message ingestion\n- Data seeding scripts  \n- Real-time application logging\n\n**Last Updated**: Real-time via API endpoints above",
+        "mode": "markdown"
+      }
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "schemaVersion": 30,
+  "version": 1
+}

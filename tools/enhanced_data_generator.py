@@ -16,15 +16,29 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Configurable via environment
-MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
+MQTT_HOST = os.getenv("MQTT_HOST", "emqx")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
-BASE_TOPIC = "apms/v1/plantA/edge01"
+BASE_TOPIC = "apms/v1/plantA/M001"
+
+def on_connect(client, userdata, flags, rc):
+    if rc == 0:
+        print(f"Connected to MQTT broker at {MQTT_HOST}:{MQTT_PORT}")
+    else:
+        print(f"Failed to connect to MQTT broker: {rc}")
+
+def on_disconnect(client, userdata, rc):
+    print("Disconnected from MQTT broker")
 
 client = mqtt.Client()
+client.on_connect = on_connect
+client.on_disconnect = on_disconnect
+
 try:
     client.connect(MQTT_HOST, MQTT_PORT, 60)
-except:
-    print("Warning: Could not connect to MQTT broker. Make sure services are running.")
+    client.loop_start()
+    time.sleep(1)  # Give time for connection
+except Exception as e:
+    print(f"Warning: Could not connect to MQTT broker: {e}")
     exit(1)
 
 def now_iso(offset_minutes=0):

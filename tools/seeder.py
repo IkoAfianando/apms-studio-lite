@@ -128,54 +128,79 @@ def generate_comprehensive_data():
 
 def publish_system_metrics(client, timestamp):
     """Publish system metrics with realistic values"""
-    payload = {
-        "ts": timestamp.isoformat(),
-        "site_id": "plantA",
-        "edge_id": "edge01",
-        "source": "system",
-        "metrics": [
-            {"name": "cpu_usage_pct", "value": round(random.uniform(15, 85), 2), "unit": "%"},
-            {"name": "memory_free_gb", "value": round(random.uniform(1, 13), 2), "unit": "GB"},
-            {"name": "disk_write_mb_s", "value": round(random.uniform(5, 180), 2), "unit": "MB/s"},
-            {"name": "disk_read_mb_s", "value": round(random.uniform(5, 180), 2), "unit": "MB/s"}
-        ]
-    }
-    client.publish(f"{BASE_TOPIC}/system", json.dumps(payload), qos=1)
+    
+    # Publish system metrics for different edge devices
+    edge_devices = ["edge01", "edge02", "edge03", "edge04"]
+    
+    for edge_id in edge_devices:
+        # System metrics
+        system_payload = {
+            "ts": timestamp.isoformat(),
+            "site_id": "plantA",
+            "edge_id": edge_id,
+            "source": "system",
+            "metrics": [
+                {"name": "cpu_usage_pct", "value": round(random.uniform(15, 85), 2), "unit": "%"},
+                {"name": "memory_free_gb", "value": round(random.uniform(1, 13), 2), "unit": "GB"},
+                {"name": "disk_write_mb_s", "value": round(random.uniform(5, 180), 2), "unit": "MB/s"},
+                {"name": "disk_read_mb_s", "value": round(random.uniform(5, 180), 2), "unit": "MB/s"}
+            ]
+        }
+        client.publish(f"apms/v1/plantA/{edge_id}/system", json.dumps(system_payload), qos=1)
+        
+        # Sensor metrics including temperature, vibration, and power consumption
+        sensor_payload = {
+            "ts": timestamp.isoformat(),
+            "site_id": "plantA",
+            "edge_id": edge_id,
+            "source": "sensor",
+            "metrics": [
+                {"name": "temperature_c", "value": round(random.uniform(20, 80), 2), "unit": "°C"},
+                {"name": "vibration_mm_s", "value": round(random.uniform(0.1, 5.0), 2), "unit": "mm/s"},
+                {"name": "power_consumption_kw", "value": round(random.uniform(10, 50), 2), "unit": "kW"},
+                {"name": "quality_score", "value": round(random.uniform(85, 99), 2), "unit": "%"}
+            ]
+        }
+        client.publish(f"apms/v1/plantA/{edge_id}/sensors", json.dumps(sensor_payload), qos=1)
 
 def publish_production_rates(client, timestamp):
-    """Publish production rates for multiple machines"""
+    """Publish production rates for multiple machines across different edge devices"""
     machines = ["Seguin", "Dallas", "Houston", "Austin", "SanAntonio", "FortWorth"]
-    machine = random.choice(machines)
+    edge_devices = ["edge01", "edge02", "edge03", "edge04"]
+    
+    # Generate production data for each machine across different edge devices
+    for i, machine in enumerate(machines):
+        edge_id = edge_devices[i % len(edge_devices)]
+        
+        # Realistic production patterns
+        base_rate = random.uniform(88, 98)
+        efficiency = base_rate + random.uniform(-3, 3)
+        efficiency = max(85, min(100, efficiency))
 
-    # Realistic production patterns
-    base_rate = random.uniform(88, 98)
-    efficiency = base_rate + random.uniform(-3, 3)
-    efficiency = max(85, min(100, efficiency))
+        # Add cycle time based on machine
+        cycle_times = {
+            "Austin": 45,
+            "Houston": 52,
+            "Dallas": 38,
+            "SanAntonio": 67,
+            "FortWorth": 41,
+            "Seguin": 48
+        }
+        cycle_time = cycle_times.get(machine, 50)
 
-    # Add cycle time based on machine
-    cycle_times = {
-        "Austin": 45,
-        "Houston": 52,
-        "Dallas": 38,
-        "SanAntonio": 67,
-        "FortWorth": 41,
-        "Seguin": 48
-    }
-    cycle_time = cycle_times.get(machine, 50)
-
-    payload = {
-        "ts": timestamp.isoformat(),
-        "site_id": "plantA",
-        "edge_id": "edge01",
-        "machine_id": machine,
-        "production_rate": round(base_rate, 2),
-        "efficiency_pct": round(efficiency, 2),
-        "target_rate": 100.0,
-        "actual_rate": round(base_rate * random.uniform(0.95, 1.05), 2),
-        "downtime_minutes": random.randint(0, 45) if random.random() < 0.25 else 0,
-        "cycle_time_seconds": cycle_time
-    }
-    client.publish(f"{BASE_TOPIC}/production", json.dumps(payload), qos=1)
+        payload = {
+            "ts": timestamp.isoformat(),
+            "site_id": "plantA",
+            "edge_id": edge_id,
+            "machine_id": machine,
+            "production_rate": round(base_rate, 2),
+            "efficiency_pct": round(efficiency, 2),
+            "target_rate": 100.0,
+            "actual_rate": round(base_rate * random.uniform(0.95, 1.05), 2),
+            "downtime_minutes": random.randint(0, 45) if random.random() < 0.25 else 0,
+            "cycle_time_seconds": cycle_time
+        }
+        client.publish(f"apms/v1/plantA/{edge_id}/production", json.dumps(payload), qos=1)
 
 def publish_inference_reports(client, timestamp):
     """Publish AI inference reports with various models and types"""

@@ -1,0 +1,62 @@
+{
+  "id": null,
+  "uid": "apms-mongodb-simple",
+  "title": "APMS Studio Lite - MongoDB Logs Dashboard",
+  "tags": ["APMS", "MongoDB", "Logs", "Operations"],
+  "timezone": "UTC",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "MongoDB Connection Status",
+      "type": "text",
+      "gridPos": {"h": 4, "w": 24, "x": 0, "y": 0},
+      "options": {
+        "content": "## MongoDB Operations Dashboard\n\n**Database**: apms_logs  \n**Connection**: mongodb://admin:mongopass@localhost:27018/apms_logs  \n**Collections**: machine_logs, system_logs, performance_logs, sensor_readings, alerts, maintenance_logs, audit_logs  \n\n**Data Summary:**\n- 🔧 **500** machine log entries\n- 🖥️ **300** system log entries  \n- 📊 **400** performance log entries\n- 🌡️ **600** sensor readings\n- 🚨 **100** alert entries\n- 🔧 **80** maintenance logs\n- 📋 **150** audit logs\n\n**Total Documents**: **2,130**\n\n---\n\n### Access MongoDB Data:\n\n**Direct Connection:**\n```bash\ndocker exec ls_mongodb mongosh apms_logs --username admin --password mongopass --authenticationDatabase admin\n```\n\n**Sample Queries:**\n```javascript\n// View machine logs\ndb.machine_logs.find().limit(10)\n\n// Count alerts by severity\ndb.alerts.aggregate([{$group: {_id: \"$severity\", count: {$sum: 1}}}])\n\n// Recent sensor readings\ndb.sensor_readings.find().sort({timestamp: -1}).limit(5)\n```",
+        "mode": "markdown"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Recent MongoDB Activities",
+      "type": "text",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "options": {
+        "content": "### 📊 Collections Overview\n\n| Collection | Documents | Description |\n|------------|-----------|-------------|\n| **machine_logs** | 500 | Machine operational logs with levels (INFO, WARN, ERROR, DEBUG) |\n| **system_logs** | 300 | System service logs from API, database, monitoring services |\n| **performance_logs** | 400 | Performance metrics: CPU, memory, temperature, vibration |\n| **sensor_readings** | 600 | Real-time sensor data from temperature, humidity, pressure sensors |\n| **alerts** | 100 | System alerts with severity levels (LOW, MEDIUM, HIGH, CRITICAL) |\n| **maintenance_logs** | 80 | Maintenance activities: preventive, corrective, emergency |\n| **audit_logs** | 150 | User activity audit trail with authentication and actions |\n\n---\n\n### 🔍 Sample Documents\n\n**Machine Log Example:**\n```json\n{\n  \"timestamp\": \"2025-09-04T15:30:00Z\",\n  \"machine_id\": \"RP1625\",\n  \"level\": \"INFO\",\n  \"component\": \"motor\",\n  \"message\": \"Production cycle completed\",\n  \"operator\": \"James Smith\",\n  \"severity\": \"low\"\n}\n```",
+        "mode": "markdown"
+      }
+    },
+    {
+      "id": 3,
+      "title": "MongoDB Query Examples",
+      "type": "text", 
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "options": {
+        "content": "### 🛠️ Common MongoDB Queries\n\n**1. Machine Logs by Level:**\n```javascript\ndb.machine_logs.aggregate([\n  {$group: {\n    _id: \"$level\",\n    count: {$sum: 1}\n  }},\n  {$sort: {count: -1}}\n])\n```\n\n**2. Recent Error Logs:**\n```javascript\ndb.machine_logs.find(\n  {\"level\": \"ERROR\"}\n).sort({\"timestamp\": -1}).limit(10)\n```\n\n**3. Sensor Readings by Type:**\n```javascript\ndb.sensor_readings.aggregate([\n  {$group: {\n    _id: \"$sensor_type\", \n    avg_value: {$avg: \"$value\"},\n    count: {$sum: 1}\n  }}\n])\n```\n\n**4. Active Alerts:**\n```javascript\ndb.alerts.find(\n  {\"status\": \"active\"}\n).sort({\"timestamp\": -1})\n```\n\n**5. Maintenance This Week:**\n```javascript\ndb.maintenance_logs.find({\n  \"timestamp\": {\n    $gte: new Date(Date.now() - 7*24*60*60*1000)\n  }\n})\n```",
+        "mode": "markdown"
+      }
+    },
+    {
+      "id": 4,
+      "title": "MongoDB Access Instructions",
+      "type": "text",
+      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 12},
+      "options": {
+        "content": "## 🔗 Access MongoDB Data\n\n### Via Docker Command Line:\n```bash\n# Connect to MongoDB shell\ndocker exec -it ls_mongodb mongosh apms_logs --username admin --password mongopass --authenticationDatabase admin\n\n# Check collection stats\ndocker exec ls_mongodb mongosh apms_logs --eval \"db.stats()\" --username admin --password mongopass --authenticationDatabase admin\n\n# Export data to JSON\ndocker exec ls_mongodb mongoexport --host localhost --port 27017 --username admin --password mongopass --authenticationDatabase admin --db apms_logs --collection machine_logs --out /tmp/machine_logs.json\n```\n\n### Via External MongoDB Client:\n```\nConnection String: mongodb://admin:mongopass@localhost:27018/apms_logs\nAuthentication Database: admin\nDatabase: apms_logs\n```\n\n### 📈 Integration with Other Tools:\n- **Grafana**: Use MongoDB datasource plugin or JSON API\n- **Python**: `pymongo` client library\n- **Node.js**: `mongodb` driver\n- **Compass**: MongoDB GUI client\n\n---\n\n**Note**: This dashboard provides static information about MongoDB data. For real-time visualization, configure the MongoDB datasource plugin in Grafana or use custom API endpoints.",
+        "mode": "markdown"
+      }
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "schemaVersion": 30,
+  "version": 1
+}
